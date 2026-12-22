@@ -1,6 +1,6 @@
 # Introducing Mesina Farms CRM
 
-**Package version: 2.11.4**
+**Package version: 2.11.5**
 
 ## 1. Overview
 
@@ -231,7 +231,7 @@ This release adds the filtered incoming GCash/Maya notification bridge. See `PAY
 
 See `V2.11.0-RELEASE-NOTES.md` for the new `Asia/Manila` time handling, PHP currency formatting, account-level Light/Dark theme preferences, mobile layout refinement, HttpOnly-cookie-only CRM browser authentication, interaction-based inactivity timeout and independent Samsung device passwords.
 
-For a fresh deployment or a backup-first update, follow `INSTALL.md` and use `docker compose up -d --build`. For GCash/Maya notification matching and Samsung setup, follow `PAYMENT-BRIDGE-SETUP.md`. The update installer detects and reuses the existing PostgreSQL data volume, writes a pre-update SQL dump and never removes the database volume.
+For deployment and updates, use Docker Compose directly as documented in `INSTALL.md`. On an existing server, set `CRM_POSTGRES_VOLUME` to the exact named volume already mounted by `crm_postgres` before running `docker compose up -d --build`; keep your existing `.env` and take a PostgreSQL backup first. No `install.sh` is included. For GCash/Maya notification matching and Samsung setup, follow `PAYMENT-BRIDGE-SETUP.md`.
 
 
 ## 14. v2.11.1 — PostgreSQL startup recovery and installer cleanup
@@ -269,3 +269,9 @@ For updates, retain the original `.env`, identify the exact volume mounted by `c
 - Documented explicit detection and configuration of the existing PostgreSQL data volume before running Compose.
 - Compose continues to manage the bridge network and named volume automatically. Existing production deployments must set `CRM_POSTGRES_VOLUME` to the exact volume mounted by the existing `crm_postgres` container; do not assume a volume name or allow an empty volume to be selected.
 - Start and update with `docker compose up -d --build`.
+
+## 18. v2.11.5 — Transparent company logo background
+
+- Removed the explicit black background from the sidebar company-logo frame. Transparent pixels now show the white page background instead of black.
+- Kept the uploaded logo image unchanged; the fix is in the UI container styling and requires no database migration or branding re-upload.
+- Kept deployment Compose-only. Start and update with `docker compose up -d` (or `docker compose up -d --build` after source changes).

@@ -168,7 +168,7 @@ export const Sidebar: React.FC<Props> = ({
         <div>
           <div className="h-16 px-4 border-b border-neutral-200 flex items-center justify-between">
             <div className={`flex items-center gap-3 overflow-hidden ${isCollapsed ? 'justify-center w-full' : ''}`}>
-              <div className="w-8 h-8 rounded bg-black flex items-center justify-center text-white font-bold text-sm tracking-wider overflow-hidden shrink-0 shadow-2xs">
+              <div className="w-8 h-8 rounded bg-transparent flex items-center justify-center text-neutral-700 font-bold text-sm tracking-wider overflow-hidden shrink-0">
                 {branding.company_logo ? (
                   <img
                     src={branding.company_logo}

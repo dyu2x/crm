@@ -18,9 +18,9 @@ Complete each applicable item before publishing a release. Record skipped or fai
 - [ ] Verify login, key record counts, sample records, and attachment retrieval after restore.
 
 ## Deployment and smoke test
-- [ ] Run the installer against a fresh empty database.
-- [ ] Run the installer against a copy of an existing deployment with its original `.env` and named volume.
-- [ ] Confirm the installer stops before container replacement if the pre-update database dump fails.
+- [ ] Validate a fresh deployment using Docker Compose and a disposable named volume.
+- [ ] Validate an update against a copy of an existing deployment with its original `.env` and named volume.
+- [ ] Verify a database backup before replacing containers.
 - [ ] Confirm `/api/health` reports the package version and the app remains healthy.
 - [ ] Login as Admin and a restricted role; verify critical screens and workflows.
 - [ ] Record package hash, test outputs, tester, date, known issues, and rollback plan.
@@ -35,23 +35,28 @@ Complete each applicable item before publishing a release. Record skipped or fai
 ## v2.11.3 network checks
 - [ ] Validate `docker compose config --quiet` without requiring an existing `crm_network`.
 - [ ] On a host with no CRM bridge network, run `docker compose up -d` and confirm Compose creates the service network automatically.
-- [ ] Repeat from the installer and confirm the new Compose-managed network is created automatically.
-- [ ] Test an existing stopped PostgreSQL container with a missing legacy network; confirm the installer restores the legacy network only for backup and then starts the updated stack on the managed network.
+- [ ] Repeat with the normal direct Compose workflow and confirm the Compose-managed network is created automatically.
 - [ ] Confirm Compose reuses the selected `CRM_POSTGRES_VOLUME` and never deletes it during update.
 
 
 ## v2.11.3 PostgreSQL volume checks
 - [ ] With no volume present, direct `docker compose up -d` creates `crm_postgres_data`.
-- [ ] With an existing `crm_postgres` container, installer selects the volume mounted at `/var/lib/postgresql/data`.
-- [ ] Installer refuses a bind mount, missing mount, or `.env`/container volume mismatch.
+- [ ] With an existing `crm_postgres` container, verify `.env` selects the exact named volume mounted at `/var/lib/postgresql/data`.
+- [ ] Stop and investigate any bind mount, missing mount, or `.env`/container volume mismatch before startup.
 - [ ] No `docker compose down -v` or `docker volume rm` is used.
 
 
 ## v2.11.4 direct Compose checks
 
-- [ ] Confirm `install.sh` is absent.
+- [ ] Confirm deployment is Compose-only and `install.sh` is absent.
 - [ ] Confirm `docker compose config --quiet` succeeds with a configured `.env`.
 - [ ] On an existing installation, inspect `crm_postgres` and set `CRM_POSTGRES_VOLUME` to its exact named data volume before startup.
 - [ ] Take and verify a PostgreSQL backup before updating.
 - [ ] Run `docker compose up -d --build`; verify database health, app health and logs.
 - [ ] Confirm no `down -v` or volume deletion was run.
+
+## v2.11.5 logo transparency check
+
+- [ ] In the sidebar header, confirm a transparent PNG logo shows the page background and no black square.
+- [ ] Confirm a logo with an opaque background still renders without cropping or distortion.
+- [ ] Confirm changing the logo is not required for the CSS fix to take effect.

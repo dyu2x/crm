@@ -762,7 +762,7 @@ async function runAutomations(){
   await pool.query("INSERT INTO automation_runs(rule_id,rule_name,status,message) VALUES($1,$2,'success',$3)",[rule.id,rule.name,`Checked ${matches.length} matching record(s); created ${created} notification(s).`]);
  }catch(e){await pool.query("INSERT INTO automation_runs(rule_id,rule_name,status,message) VALUES($1,$2,'error',$3)",[rule.id,rule.name,String(e.message||e)]).catch(()=>{});}}
 }
-app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({status:'ok',version:'2.11.4',database:'connected'}); } catch { res.status(503).json({status:'error',database:'unavailable'}); } });
+app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({status:'ok',version:'2.11.5',database:'connected'}); } catch { res.status(503).json({status:'error',database:'unavailable'}); } });
 app.get('/api/backup.sql', auth, async (req,res) => {
   if (!isAdminUser(req.user)) return res.status(403).json({error:'Administrator access required'});
   try {
@@ -1602,4 +1602,4 @@ const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const dist=path.join(__dirname,'dist');
 app.use(express.static(dist,{index:false, maxAge:'1h'}));
 app.get('*',(req,res)=>{ if(req.path.startsWith('/api/')) return res.status(404).json({error:'Not found'}); res.sendFile(path.join(dist,'index.html')); });
-init().then(()=>{app.listen(port,'0.0.0.0',()=>console.log(`Mesina Farms CRM v2.11.4 listening on ${port}`)); runAutomations().catch(console.error); setInterval(()=>runAutomations().catch(console.error),60000);}).catch(err=>{console.error('Startup failed:',err);process.exit(1)});
+init().then(()=>{app.listen(port,'0.0.0.0',()=>console.log(`Mesina Farms CRM v2.11.5 listening on ${port}`)); runAutomations().catch(console.error); setInterval(()=>runAutomations().catch(console.error),60000);}).catch(err=>{console.error('Startup failed:',err);process.exit(1)});

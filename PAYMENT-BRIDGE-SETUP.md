@@ -8,7 +8,7 @@ A received notification is saved as **Pending Verification**. It does not affect
 
 ## 1. Secure the CRM server
 
-The installer generates `JWT_SECRET` and `POSTGRES_PASSWORD` and stores them in the server-side `.env` file. You can also generate the CRM signing secret yourself:
+Create and protect the server-side `.env` file before starting the stack with Docker Compose. Generate a strong CRM signing secret with:
 
 ```bash
 openssl rand -hex 32

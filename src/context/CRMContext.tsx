@@ -1639,7 +1639,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Export / Import Backup (Admin only)
   const exportAllData = (): string => {
     const snapshot = {
-      version: '2.11.4',
+      version: '2.11.5',
       exported_at: new Date().toISOString(),
       branding,
       agents,
