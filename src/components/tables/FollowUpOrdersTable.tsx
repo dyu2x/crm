@@ -590,7 +590,7 @@ export const FollowUpOrdersTable: React.FC = () => {
             <form onSubmit={handleCreateFollowUp} className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">
-                  Farm Name (Dropdown FK &bull; farm_registries)
+                  Farm Name
                 </label>
                 <select
                   value={selectedFarmName}
@@ -660,7 +660,7 @@ export const FollowUpOrdersTable: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">
-                  Verified Up By (Dropdown FK &bull; agents)
+                  Verified Up By
                 </label>
                 <select
                   value={selectedAgent}

@@ -55,6 +55,7 @@ export const OrdersTable: React.FC = () => {
   const [unitPrice, setUnitPrice] = useState<number>(Number(marketPrices[0]?.price || 0));
   const [discountEnabled, setDiscountEnabled] = useState(false);
   const [discount, setDiscount] = useState<number>(0);
+  const [discountCode, setDiscountCode] = useState('');
   const [deliveryDate, setDeliveryDate] = useState<string>(
     getPHDateInputValue(new Date(Date.now() + 4 * 24 * 60 * 60 * 1000))
   );
@@ -81,6 +82,15 @@ export const OrdersTable: React.FC = () => {
   const [editOrderStatus, setEditOrderStatus] = useState('Pending');
 
   const [invoiceSuccessMsg, setInvoiceSuccessMsg] = useState<string | null>(null);
+  const [showDiscountTools, setShowDiscountTools] = useState(false);
+  const [discountPin, setDiscountPin] = useState('');
+  const [generatorEmployeeId, setGeneratorEmployeeId] = useState('');
+  const [generatorPin, setGeneratorPin] = useState('');
+  const [generatorType, setGeneratorType] = useState<'percent'|'fixed'>('percent');
+  const [generatorValue, setGeneratorValue] = useState('');
+  const [generatedCode, setGeneratedCode] = useState('');
+  const [auditRows, setAuditRows] = useState<any[]>([]);
+  const [showDiscountAudit, setShowDiscountAudit] = useState(false);
 
   const associatedFarmName = selectedFarmName;
   const selectedFarm = farmRegistries.find(f => f.farm_name === selectedFarmName);
@@ -132,11 +142,25 @@ export const OrdersTable: React.FC = () => {
     return filteredData.slice(start, start + pageSize);
   }, [filteredData, currentPage, pageSize]);
 
-  const handleCreateOrder = (e: React.FormEvent) => {
+  const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalContact = selectedContactPerson.trim();
     if (!finalContact || !selectedFarmName || !selectedCategory) return;
-    if (discountEnabled && (!Number.isFinite(Number(discount)) || Number(discount) < 0 || Number(discount) > 100)) { alert('Discount must be between 0% and 100%.'); return; }
+    let authorizedDiscountPercent = 0;
+    let authorizedDiscountAmount = 0;
+    let redeemedDiscountId: number | null = null;
+    if (discountCode.trim()) {
+      try {
+        const response = await fetch('/api/discount-codes/redeem', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code:discountCode.trim()}) });
+        const payload = await response.json();
+        if (!response.ok) { alert(payload.error || 'Discount code could not be applied.'); return; }
+        const d = payload.discount;
+        redeemedDiscountId = Number(d.id);
+        if (d.discount_type === 'percent') { authorizedDiscountPercent = Number(d.discount_value); authorizedDiscountAmount = Number((calculatedSubtotal * authorizedDiscountPercent / 100).toFixed(2)); }
+        else { authorizedDiscountAmount = Math.min(calculatedSubtotal, Number(d.discount_value)); authorizedDiscountPercent = calculatedSubtotal > 0 ? Number((authorizedDiscountAmount / calculatedSubtotal * 100).toFixed(2)) : 0; }
+      } catch { alert('Unable to validate discount code. Please try again.'); return; }
+    }
+    const finalTotal = Math.max(0, Number((calculatedSubtotal - authorizedDiscountAmount).toFixed(2)));
     addOrder({
       farm_name: associatedFarmName,
       contact_person: finalContact,
@@ -144,10 +168,11 @@ export const OrdersTable: React.FC = () => {
       quantity: Number(quantity) || 1,
       price: Number(unitPrice) || 0,
       price_unit: selectedMarketPrice?.unit || 'per piece',
-      discount: calculatedDiscountAmount,
-      discount_percent: discountEnabled ? Number(discount) || 0 : 0,
-      discount_enabled: discountEnabled,
-      total_price: calculatedTotal,
+      discount: authorizedDiscountAmount,
+      discount_percent: authorizedDiscountPercent,
+      discount_enabled: authorizedDiscountAmount > 0,
+      discount_code_id: redeemedDiscountId || undefined,
+      total_price: finalTotal,
       delivery_date: deliveryDate,
       status: selectedOrderStatus,
       booking_agent: currentUser?.name || selectedAgent,
@@ -160,6 +185,7 @@ export const OrdersTable: React.FC = () => {
     setNotes('');
     setDiscountEnabled(false);
     setDiscount(0);
+    setDiscountCode('');
   };
 
   const handleOpenEdit = (ord: Order) => {
@@ -190,10 +216,10 @@ export const OrdersTable: React.FC = () => {
       quantity: Number(editQuantity),
       price: Number(editUnitPrice) || 0,
       price_unit: editMarketPrice?.unit || 'per piece',
-      discount: editCalculatedDiscountAmount,
-      discount_percent: editDiscountEnabled ? Number(editDiscount) || 0 : 0,
-      discount_enabled: editDiscountEnabled,
-      total_price: editCalculatedTotal,
+      discount: Number(editingOrder.discount || 0),
+      discount_percent: Number(editingOrder.discount_percent || 0),
+      discount_enabled: Boolean(editingOrder.discount_enabled),
+      total_price: Math.max(0, Number((editCalculatedSubtotal - Number(editingOrder.discount || 0)).toFixed(2))),
       delivery_date: editDeliveryDate,
       status: editOrderStatus,
       booking_agent: editAgent,
@@ -325,6 +351,8 @@ export const OrdersTable: React.FC = () => {
             </button>
           )}
 
+          <button type="button" onClick={()=>setShowDiscountTools(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-violet-300 text-violet-800 rounded text-xs font-semibold">Discount Authorization</button>
+          <button type="button" onClick={async()=>{const r=await fetch('/api/discount-codes/audit',{credentials:'same-origin'});const j=await r.json();if(!r.ok){alert(j.error||'Audit access denied.');return;}setAuditRows(j.rows||[]);setShowDiscountAudit(true);}} className="inline-flex items-center gap-1.5 px-3 py-1.5 border rounded text-xs">Discount Audit</button>
           <button
             onClick={() => { const farm = farmRegistries[0]?.farm_name || ''; setSelectedFarmName(farm); setUnitPrice(Number(marketPrices.find(p => p.name === selectedCategory)?.price || 0)); setDiscountEnabled(false); setDiscount(0); setSelectedContactPerson(contactPeople.find(c => c.farm_name === farm && c.is_active === 'yes')?.contact_person_name || ''); setIsModalOpen(true); }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-neutral-800 text-white rounded text-xs font-semibold shadow-xs transition cursor-pointer"
@@ -521,14 +549,10 @@ export const OrdersTable: React.FC = () => {
               <div className="grid grid-cols-3 gap-3">
                 <label className="text-xs font-medium text-neutral-700">Subtotal<input readOnly value={editCalculatedSubtotal.toLocaleString('en-PH',{style:'currency',currency:'PHP'})} className="mt-1 w-full px-3 py-2 text-xs border rounded bg-neutral-50" /></label>
                 <label className="text-xs font-medium text-neutral-700">Price per unit ({editMarketPrice?.unit || 'per piece'})
-                  <input type="number" min="0" step="0.01" value={editUnitPrice} readOnly={!editIsPerKilo} onChange={e=>setEditUnitPrice(Number(e.target.value))} className={`mt-1 w-full px-3 py-2 text-xs border border-neutral-300 rounded ${editIsPerKilo ? 'bg-white' : 'bg-neutral-100'}`} />
-                  {editIsPerKilo && <span className="text-[10px] text-neutral-500">Editable for per-kilo items</span>}
+                  <input type="number" min="0" step="0.01" value={editUnitPrice} readOnly onChange={()=>{}} className={`mt-1 w-full px-3 py-2 text-xs border border-neutral-300 rounded ${editIsPerKilo ? 'bg-white' : 'bg-neutral-100'}`} />
+                  
                 </label>
-                <div className="text-xs">
-                  <label className="flex items-center gap-2 font-medium text-neutral-700"><input type="checkbox" checked={editDiscountEnabled} onChange={e=>setEditDiscountEnabled(e.target.checked)} /> Enable discount</label>
-                  <input type="number" min="0" max="100" step="0.01" disabled={!editDiscountEnabled} value={editDiscount} onChange={e=>setEditDiscount(Number(e.target.value))} placeholder="Discount (%)" className="mt-1 w-full px-3 py-2 text-xs border border-neutral-300 rounded disabled:bg-neutral-100" />
-                  <div className="mt-1 text-[10px] text-neutral-500">Discount amount: ₱{editCalculatedDiscountAmount.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
-                </div>
+                <div className="text-xs"><label className="font-medium text-neutral-700">Previously authorized discount</label><input readOnly value={Number(editingOrder?.discount || 0).toLocaleString('en-PH',{style:'currency',currency:'PHP'})} className="mt-1 w-full px-3 py-2 text-xs border rounded bg-neutral-50"/><div className="mt-1 text-[10px] text-neutral-500">Discounts cannot be manually added or modified when editing an order.</div></div>
                 <label className="text-xs font-medium text-neutral-700">Total Price
                   <input readOnly value={editCalculatedTotal.toLocaleString('en-PH',{style:'currency',currency:'PHP'})} className="mt-1 w-full px-3 py-2 text-xs border rounded bg-neutral-50 font-semibold" />
                 </label>
@@ -584,6 +608,9 @@ export const OrdersTable: React.FC = () => {
         </div>
       )}
 
+      {showDiscountTools && <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4"><div className="bg-white rounded-lg p-5 w-full max-w-lg space-y-3"><div className="flex justify-between"><h3 className="font-semibold text-sm">Discount Authorization</h3><button onClick={()=>setShowDiscountTools(false)}>Close</button></div><p className="text-xs text-neutral-600">Set a separate Discount Authorization password. This is independent of your CRM/Zitadel password.</p><form onSubmit={async e=>{e.preventDefault();const r=await fetch('/api/discount-auth/pin',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:discountPin})});const j=await r.json();if(!r.ok){alert(j.error||'Unable to save password.');return;}alert('Discount Authorization password saved.');setDiscountPin('');}} className="space-y-2"><label className="block text-xs">New Discount Authorization password<input type="password" minLength={8} required value={discountPin} onChange={e=>setDiscountPin(e.target.value)} className="mt-1 w-full border rounded px-3 py-2"/></label><button className="px-3 py-2 bg-neutral-900 text-white rounded text-xs">Save my authorization password</button></form><div className="border-t pt-3"><h4 className="text-xs font-semibold mb-2">Generate a discount code</h4><form onSubmit={async e=>{e.preventDefault();const r=await fetch('/api/discount-codes/generate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({employee_id:generatorEmployeeId,pin:generatorPin,discount_type:generatorType,discount_value:Number(generatorValue)})});const j=await r.json();if(!r.ok){alert(j.error||'Code generation failed.');return;}setGeneratedCode(j.discount.code);setGeneratorPin('');}} className="space-y-2"><label className="block text-xs">Employee ID<input required value={generatorEmployeeId} onChange={e=>setGeneratorEmployeeId(e.target.value)} placeholder="Your CRM Employee ID" className="mt-1 w-full border rounded px-3 py-2"/></label><label className="block text-xs">Discount Authorization password<input required type="password" value={generatorPin} onChange={e=>setGeneratorPin(e.target.value)} className="mt-1 w-full border rounded px-3 py-2"/></label><div className="grid grid-cols-2 gap-2"><select value={generatorType} onChange={e=>setGeneratorType(e.target.value as 'percent'|'fixed')} className="border rounded px-3 py-2 text-xs"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (PHP)</option></select><input required type="number" min="0.01" max={generatorType==='percent'?100:undefined} step="0.01" value={generatorValue} onChange={e=>setGeneratorValue(e.target.value)} placeholder="Discount value" className="border rounded px-3 py-2 text-xs"/></div><button className="px-3 py-2 bg-violet-700 text-white rounded text-xs">Generate 10-minute code</button></form>{generatedCode && <div className="mt-3 p-3 rounded bg-violet-50 border border-violet-200"><div className="text-[11px]">Share this code with the order creator. Single use; expires in 10 minutes.</div><div className="font-mono font-bold text-lg mt-1">{generatedCode}</div><button type="button" onClick={()=>navigator.clipboard?.writeText(generatedCode)} className="text-xs underline mt-1">Copy code</button></div>}</div></div></div>}
+      {showDiscountAudit && <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4"><div className="bg-white rounded-lg p-5 w-full max-w-5xl max-h-[85vh] overflow-auto"><div className="flex justify-between mb-3"><h3 className="font-semibold text-sm">Discount Code Audit</h3><button onClick={()=>setShowDiscountAudit(false)}>Close</button></div><table className="w-full text-xs"><thead><tr className="border-b text-left"><th className="p-2">Code</th><th className="p-2">Generated By</th><th className="p-2">Date / Time</th><th className="p-2">Discount</th><th className="p-2">Redeemed By</th><th className="p-2">Redeemed At</th><th className="p-2">Order ID</th><th className="p-2">Status</th></tr></thead><tbody>{auditRows.map(row=><tr key={row.id} className="border-b"><td className="p-2 font-mono">{row.code}</td><td className="p-2">{row.generated_by} (#{row.generated_by_id})</td><td className="p-2">{new Date(row.created_at).toLocaleString('en-PH')}</td><td className="p-2">{row.discount_type==='percent'?`${row.discount_value}%`:`₱${row.discount_value}`}</td><td className="p-2">{row.redeemed_by||'—'}</td><td className="p-2">{row.redeemed_at?new Date(row.redeemed_at).toLocaleString('en-PH'):'—'}</td><td className="p-2">{row.order_id ? `#${row.order_id}` : '—'}</td><td className="p-2">{row.status}</td></tr>)}</tbody></table></div></div>}
+
       {/* Modal: Create New Order */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
@@ -607,15 +634,15 @@ export const OrdersTable: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs">Quantity ({marketPrices.find((item) => item.name === selectedCategory)?.unit === 'per kilo' ? 'kg' : 'pcs'})<input type="number" min={isPerKilo ? '0.001' : '1'} step={isPerKilo ? '0.001' : '1'} required value={quantity} onChange={e=>setQuantity(Number(e.target.value))} className="mt-1 w-full border rounded px-3 py-2"/></label>
                 <label className="text-xs">Category<select required value={selectedCategory} onChange={e=>{const next=e.target.value;setSelectedCategory(next);setUnitPrice(Number(marketPrices.find(item=>item.name===next)?.price || 0));setQuantity(marketPrices.find(item=>item.name===next)?.unit==='per kilo'?1:10000);}} className="mt-1 w-full border rounded px-3 py-2 bg-white"><option value="">Select category</option>{marketPrices.map(c=><option key={c.market_price_id} value={c.name}>{c.name}</option>)}</select></label>
-                <label className="text-xs">Price per unit ({selectedMarketPrice?.unit || 'per piece'})<input type="number" min="0" step="0.01" readOnly={!isPerKilo} value={unitPrice} onChange={e=>setUnitPrice(Number(e.target.value))} className={`mt-1 w-full border rounded px-3 py-2 ${isPerKilo ? 'bg-white' : 'bg-neutral-50'}`}/>{isPerKilo && <span className="text-[10px] text-neutral-500">Editable for per-kilo items</span>}</label>
+                <label className="text-xs">Price per unit ({selectedMarketPrice?.unit || 'per piece'})<input type="number" min="0" step="0.01" readOnly value={unitPrice} onChange={()=>{}} className={`mt-1 w-full border rounded px-3 py-2 ${isPerKilo ? 'bg-white' : 'bg-neutral-50'}`}/></label>
                 <label className="text-xs">Delivery Date<input type="date" required value={deliveryDate} onChange={e=>setDeliveryDate(e.target.value)} lang="en-CA" placeholder="yyyy-mm-dd" className="mt-1 w-full border rounded px-3 py-2"/></label>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <label className="text-xs">Subtotal<input readOnly value={calculatedSubtotal.toLocaleString('en-PH',{style:'currency',currency:'PHP'})} className="mt-1 w-full border rounded px-3 py-2 bg-neutral-50" /></label>
                 <div className="text-xs">
-                  <label className="flex items-center gap-2 font-medium"><input type="checkbox" checked={discountEnabled} onChange={e=>setDiscountEnabled(e.target.checked)} /> Enable discount</label>
-                  <input type="number" min="0" max="100" step="0.01" disabled={!discountEnabled} value={discount} onChange={e=>setDiscount(Number(e.target.value))} placeholder="Discount (%)" className="mt-1 w-full border rounded px-3 py-2 disabled:bg-neutral-100"/>
-                  <div className="mt-1 text-[10px] text-neutral-500">Discount amount: ₱{calculatedDiscountAmount.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                  <label className="font-medium">Authorized Discount Code</label>
+                  <input value={discountCode} onChange={e=>setDiscountCode(e.target.value.toUpperCase())} placeholder="Enter code (optional)" className="mt-1 w-full border rounded px-3 py-2 font-mono uppercase" />
+                  <div className="mt-1 text-[10px] text-neutral-500">Discounts are not enabled by default. A valid single-use code applies its authorized discount automatically and expires 10 minutes after generation.</div>
                 </div>
                 <label className="text-xs font-medium">Total Price<input readOnly value={calculatedTotal.toLocaleString('en-PH',{style:'currency',currency:'PHP'})} className="mt-1 w-full border rounded px-3 py-2 bg-neutral-50 font-semibold"/></label>
               </div>

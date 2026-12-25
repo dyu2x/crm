@@ -520,7 +520,7 @@ export const OpportunitiesTable: React.FC = () => {
             <form onSubmit={handleCreateOpportunity} className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">
-                  Contact Person (Dropdown FK &bull; contact_people)
+                  Contact Person
                 </label>
                 <select
                   value={selectedContactId}
@@ -615,7 +615,7 @@ export const OpportunitiesTable: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">
-                  Contacted By (Dropdown FK &bull; agents.name)
+                  Contacted By
                 </label>
                 <select
                   value={selectedAgent}

@@ -262,6 +262,13 @@ export const RoleRestrictionsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               </span>
             </div>
 
+            <section className="rounded-lg border border-violet-200 bg-violet-50/50 p-4 space-y-2">
+              <div className="text-xs font-semibold text-neutral-900">Discount authorization</div>
+              <p className="text-[11px] text-neutral-600">Choose which roles may generate discretionary discount codes. Code redemption is available to order creators; each code is single-use and expires after 10 minutes.</p>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={selectedRole === 'Super Admin' || activeAllowedTabs.includes('discount:generate')} disabled={lockedSelectedRole} onChange={()=>{const key='discount:generate';const updated=activeAllowedTabs.includes(key)?activeAllowedTabs.filter(v=>v!==key):[...activeAllowedTabs,key];setCurrentPermissions({...currentPermissions,[selectedRole]:updated});}}/>Generate discount codes</label>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={selectedRole === 'Super Admin' || activeAllowedTabs.includes('discount:view-audit')} disabled={lockedSelectedRole} onChange={()=>{const key='discount:view-audit';const updated=activeAllowedTabs.includes(key)?activeAllowedTabs.filter(v=>v!==key):[...activeAllowedTabs,key];setCurrentPermissions({...currentPermissions,[selectedRole]:updated});}}/>View discount audit records</label>
+            </section>
+
             <div className="divide-y divide-neutral-100 border border-neutral-200 rounded-lg overflow-hidden">
               {allTablesList.map((tbl) => {
                 const isChecked = activeAllowedTabs.includes(tbl.key);

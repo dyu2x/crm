@@ -146,3 +146,14 @@ Keep backups off-host as well. A Docker volume is not a backup.
 - Keep the app behind your trusted HTTPS reverse proxy / Cloudflare Tunnel configuration.
 - Keep the Samsung Payment Bridge endpoint reachable only over the private NetBird network. Follow `PAYMENT-BRIDGE-SETUP.md`.
 - Do not share `.env`, `JWT_SECRET`, PostgreSQL password, ZITADEL client secret or Samsung device password.
+
+
+### v2.11.6 first-use discount setup
+
+1. Sign in as Super Admin and open Role Restrictions.
+2. Select each role that may authorize discounts and enable **Generate discount codes**.
+3. Enable **View discount audit records** for roles that should inspect the audit.
+4. Each authorized employee opens Orders → Discount Authorization and saves a separate password (minimum 8 characters).
+5. To authorize a discount, the employee generates a percentage or fixed-PHP code. The code expires in 10 minutes and can be redeemed once by the order creator.
+
+The migration is additive and runs automatically on application startup. Existing CRM records are retained.

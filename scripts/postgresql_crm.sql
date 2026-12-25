@@ -109,7 +109,8 @@ CREATE TABLE agents (
     password TEXT NOT NULL, -- bcrypt hash
     date_started TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     avatar_url TEXT,
-    zitadel_user_id TEXT UNIQUE
+    zitadel_user_id TEXT UNIQUE,
+    discount_pin_hash TEXT
 );
 
 -- New CRM staff accounts require explicit Admin activation (default is defined above).
@@ -126,6 +127,22 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER agents_refresh_role_counts
 AFTER INSERT OR UPDATE OR DELETE ON agents
 FOR EACH STATEMENT EXECUTE FUNCTION refresh_role_user_counts();
+
+CREATE TABLE discount_codes (
+    id BIGSERIAL PRIMARY KEY,
+    code VARCHAR(32) NOT NULL UNIQUE,
+    generated_by BIGINT NOT NULL REFERENCES agents(agent_id),
+    discount_type VARCHAR(12) NOT NULL CHECK (discount_type IN ('percent','fixed')),
+    discount_value NUMERIC(14,2) NOT NULL CHECK (discount_value > 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    redeemed_at TIMESTAMPTZ,
+    redeemed_by BIGINT REFERENCES agents(agent_id),
+    order_id BIGINT,
+    status VARCHAR(16) NOT NULL DEFAULT 'Generated' CHECK (status IN ('Generated','Applied','Expired','Revoked'))
+);
+CREATE INDEX idx_discount_codes_audit ON discount_codes(created_at DESC);
+CREATE INDEX idx_discount_codes_expiry ON discount_codes(expires_at,status);
 
 CREATE TABLE crm_sessions (
     token_id TEXT PRIMARY KEY,

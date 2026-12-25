@@ -48,6 +48,7 @@ export interface Order {
   price_unit?: 'per piece' | 'per kilo';
   discount?: number; // calculated discount amount in PHP
   discount_percent?: number;
+  discount_code_id?: number;
   discount_enabled?: boolean;
   total_price?: number;
   order_date: string;

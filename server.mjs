@@ -152,6 +152,8 @@ async function init() {
     WHERE ipv6_address IS NULL AND ip_address IS NOT NULL AND position(':' in ip_address) > 0`);
   await pool.query(`ALTER TABLE crm_branding ADD COLUMN IF NOT EXISTS login_heading varchar(255), ADD COLUMN IF NOT EXISTS login_description text, ADD COLUMN IF NOT EXISTS login_footer varchar(255), ADD COLUMN IF NOT EXISTS login_background_image text, ADD COLUMN IF NOT EXISTS table_icon_config jsonb NOT NULL DEFAULT '{}'::jsonb`);
   await pool.query(`ALTER TABLE agents ADD COLUMN IF NOT EXISTS zitadel_user_id TEXT UNIQUE`);
+  await pool.query(`ALTER TABLE agents ADD COLUMN IF NOT EXISTS discount_pin_hash TEXT`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS discount_codes (id BIGSERIAL PRIMARY KEY, code VARCHAR(32) NOT NULL UNIQUE, generated_by BIGINT NOT NULL REFERENCES agents(agent_id), discount_type VARCHAR(12) NOT NULL CHECK(discount_type IN ('percent','fixed')), discount_value NUMERIC(14,2) NOT NULL CHECK(discount_value>0), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), expires_at TIMESTAMPTZ NOT NULL, redeemed_at TIMESTAMPTZ, redeemed_by BIGINT REFERENCES agents(agent_id), order_id BIGINT, status VARCHAR(16) NOT NULL DEFAULT 'Generated' CHECK(status IN ('Generated','Applied','Expired','Revoked'))); CREATE INDEX IF NOT EXISTS idx_discount_codes_audit ON discount_codes(created_at DESC); CREATE INDEX IF NOT EXISTS idx_discount_codes_expiry ON discount_codes(expires_at,status);`);
   await pool.query(`ALTER TABLE agents ALTER COLUMN username TYPE VARCHAR(255)`);
   // New staff records must wait for explicit Admin approval. This changes only
   // the default for future rows; existing account statuses are not modified.
@@ -762,7 +764,45 @@ async function runAutomations(){
   await pool.query("INSERT INTO automation_runs(rule_id,rule_name,status,message) VALUES($1,$2,'success',$3)",[rule.id,rule.name,`Checked ${matches.length} matching record(s); created ${created} notification(s).`]);
  }catch(e){await pool.query("INSERT INTO automation_runs(rule_id,rule_name,status,message) VALUES($1,$2,'error',$3)",[rule.id,rule.name,String(e.message||e)]).catch(()=>{});}}
 }
-app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({status:'ok',version:'2.11.5',database:'connected'}); } catch { res.status(503).json({status:'error',database:'unavailable'}); } });
+// Discount authorization: PIN is independent of Zitadel/CRM SSO password.
+app.post('/api/discount-auth/pin', auth, async (req,res) => {
+  const pin=String(req.body?.pin||'');
+  if (!/^.{8,128}$/.test(pin)) return res.status(400).json({error:'Discount PIN/password must be at least 8 characters.'});
+  try { const hash=await bcrypt.hash(pin,12); await pool.query('UPDATE agents SET discount_pin_hash=$1 WHERE agent_id=$2',[hash,req.user.agent_id]); res.json({success:true}); }
+  catch(e){res.status(500).json({error:'Could not save discount authorization password.'});}
+});
+app.post('/api/discount-codes/generate', auth, async (req,res) => {
+  const employeeId=String(req.body?.employee_id||'').trim(); const pin=String(req.body?.pin||'');
+  const type=String(req.body?.discount_type||''); const value=Number(req.body?.discount_value);
+  if (!employeeId || !pin || !['percent','fixed'].includes(type) || !Number.isFinite(value) || value<=0 || (type==='percent'&&value>100)) return res.status(400).json({error:'Enter valid employee credentials and discount details.'});
+  try {
+    const agentResult=await pool.query('SELECT agent_id,name,role,discount_pin_hash FROM agents WHERE agent_id::text=$1 AND status=$2 LIMIT 1',[employeeId,'Active']);
+    const agent=agentResult.rows[0];
+    if (!agent || Number(agent.agent_id)!==Number(req.user.agent_id) || !agent.discount_pin_hash || !(await bcrypt.compare(pin,agent.discount_pin_hash))) return res.status(401).json({error:'Employee ID or Discount Authorization password is incorrect.'});
+    const state=await getState(); const permissions=state?.rolePermissions?.[agent.role]||[];
+    if (!permissions.includes('discount:generate') && !['Super Admin'].includes(agent.role)) return res.status(403).json({error:'Your role is not permitted to generate discount codes.'});
+    const code='MF-'+crypto.randomBytes(6).toString('hex').toUpperCase();
+    const r=await pool.query(`INSERT INTO discount_codes(code,generated_by,discount_type,discount_value,expires_at) VALUES($1,$2,$3,$4,now()+interval '10 minutes') RETURNING id,code,discount_type,discount_value,created_at,expires_at`,[code,agent.agent_id,type,value]);
+    res.status(201).json({discount:r.rows[0],generated_by:agent.name});
+  } catch(e){console.error('Discount code generation failed',e);res.status(500).json({error:'Could not generate discount code.'});}
+});
+app.post('/api/discount-codes/redeem', auth, async (req,res) => {
+  const code=String(req.body?.code||'').trim().toUpperCase(); if(!code)return res.status(400).json({error:'Enter a discount code.'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const r=await client.query(`UPDATE discount_codes SET status='Applied',redeemed_at=now(),redeemed_by=$2 WHERE code=$1 AND status='Generated' AND expires_at>now() RETURNING id,discount_type,discount_value,generated_by,created_at,expires_at`,[code,req.user.agent_id]);
+    if(!r.rowCount){await client.query(`UPDATE discount_codes SET status='Expired' WHERE code=$1 AND status='Generated' AND expires_at<=now()`,[code]);await client.query('COMMIT');return res.status(400).json({error:'Code is invalid, expired, revoked, or already used.'});}
+    await client.query('COMMIT');res.json({discount:r.rows[0]});
+  } catch(e){await client.query('ROLLBACK');res.status(500).json({error:'Could not redeem discount code.'});} finally{client.release();}
+});
+app.post('/api/discount-codes/:id/link-order', auth, async(req,res)=>{try{const r=await pool.query("UPDATE discount_codes SET order_id=$1 WHERE id=$2 AND redeemed_by=$3 AND status='Applied' AND order_id IS NULL RETURNING id",[Number(req.body?.order_id),Number(req.params.id),req.user.agent_id]);if(!r.rowCount)return res.status(409).json({error:'Discount audit record could not be linked to this order.'});res.json({success:true});}catch(e){res.status(400).json({error:'Invalid order reference.'});}});
+app.get('/api/discount-codes/audit', auth, async (req,res)=>{
+  if(!isAdminUser(req.user) && !(await getState())?.rolePermissions?.[req.user.role]?.includes('discount:view-audit')) return res.status(403).json({error:'Not authorized to view discount audits.'});
+  try {await pool.query("UPDATE discount_codes SET status='Expired' WHERE status='Generated' AND expires_at<=now()");const r=await pool.query(`SELECT d.id,d.code,d.discount_type,d.discount_value,d.created_at,d.expires_at,d.redeemed_at,d.status,g.name AS generated_by,g.agent_id AS generated_by_id,u.name AS redeemed_by,u.agent_id AS redeemed_by_id,d.order_id FROM discount_codes d JOIN agents g ON g.agent_id=d.generated_by LEFT JOIN agents u ON u.agent_id=d.redeemed_by ORDER BY d.created_at DESC LIMIT 1000`);res.json({rows:r.rows});}catch(e){res.status(500).json({error:'Could not load discount audit.'});}
+});
+
+app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({status:'ok',version:'2.11.6',database:'connected'}); } catch { res.status(503).json({status:'error',database:'unavailable'}); } });
 app.get('/api/backup.sql', auth, async (req,res) => {
   if (!isAdminUser(req.user)) return res.status(403).json({error:'Administrator access required'});
   try {
@@ -1320,25 +1360,46 @@ app.put('/api/state',auth,async(req,res)=>{
   const money = value => Number(Number(value).toFixed(2));
   const marketPriceByName = new Map((next.marketPrices || []).map(item => [String(item.name), item]));
   const normalizedOrders = [];
+  const previousOrders = new Map((existing?.orders || []).map(item => [String(item.order_id), item]));
   for (const order of (next.orders || [])) {
     const market = marketPriceByName.get(String(order.fish_category));
+    const previous = previousOrders.get(String(order.order_id));
     const quantity = Number(order.quantity);
-    const unitPrice = Number(order.price ?? market?.price ?? 0);
-    const unit = order.price_unit || market?.unit || 'per piece';
+    // New orders always use the selected category's catalog price. Existing order
+    // price snapshots remain stable unless the category itself is changed.
+    const categoryChanged = previous && String(previous.fish_category) !== String(order.fish_category);
+    const unitPrice = !previous || categoryChanged ? Number(market?.price ?? 0) : Number(previous.price ?? market?.price ?? 0);
+    const unit = market?.unit || 'per piece';
     const discountEnabled = Boolean(order.discount_enabled);
     const subtotal = money(quantity * unitPrice);
-    const legacyDiscountAmount = Number(order.discount || 0);
-    const discountPercent = order.discount_percent !== undefined && order.discount_percent !== null
-      ? Number(order.discount_percent)
-      : (discountEnabled && subtotal > 0 ? (legacyDiscountAmount / subtotal) * 100 : 0);
-    const discount = discountEnabled ? money(subtotal * discountPercent / 100) : 0;
+    let discountPercent = 0;
+    let discount = 0;
+    if (discountEnabled) {
+      const codeId = Number(order.discount_code_id || 0);
+      if (!codeId) {
+        const oldDiscountUnchanged = previous && Boolean(previous.discount_enabled) && money(Number(previous.discount || 0)) === money(Number(order.discount || 0)) && Number(previous.discount_percent || 0) === Number(order.discount_percent || 0);
+        if (!oldDiscountUnchanged) return res.status(403).json({error:`Order #${order.order_id || '?'} requires a valid, single-use discount code.`});
+        discount = money(Number(previous.discount || 0));
+        discountPercent = Number(previous.discount_percent || 0);
+      } else {
+        let codeResult = await pool.query("SELECT id,discount_type,discount_value,redeemed_by,order_id,status FROM discount_codes WHERE id=$1",[codeId]);
+        let code = codeResult.rows[0];
+        if (!code || Number(code.redeemed_by)!==Number(req.user.agent_id) || code.status!=='Applied' || (code.order_id && Number(code.order_id)!==Number(order.order_id))) return res.status(403).json({error:'Discount authorization is invalid or already assigned to another order.'});
+        if (!code.order_id) {
+          const linked = await pool.query("UPDATE discount_codes SET order_id=$1 WHERE id=$2 AND redeemed_by=$3 AND status='Applied' AND order_id IS NULL RETURNING id",[Number(order.order_id),codeId,req.user.agent_id]);
+          if (!linked.rowCount) return res.status(409).json({error:'Discount code has already been assigned to another order.'});
+        }
+        if (code.discount_type==='percent') { discountPercent=Number(code.discount_value); discount=money(subtotal*discountPercent/100); }
+        else { discount=Math.min(subtotal,money(Number(code.discount_value))); discountPercent=subtotal>0?Number((discount/subtotal*100).toFixed(2)):0; }
+      }
+    }
     if (!Number.isFinite(quantity) || quantity <= 0 || (unit === 'per piece' && !Number.isInteger(quantity)) || !Number.isFinite(unitPrice) || unitPrice < 0 || !['per piece','per kilo'].includes(unit)) {
       return res.status(400).json({error:`Order #${order.order_id || '?'} has invalid quantity or unit pricing.`});
     }
     if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
       return res.status(400).json({error:`Order #${order.order_id || '?'} discount must be between 0% and 100%.`});
     }
-    normalizedOrders.push({ ...order, price: unitPrice, price_unit: unit, discount, discount_percent: discountPercent, discount_enabled: discountEnabled, total_price: money(subtotal - discount) });
+    normalizedOrders.push({ ...order, price: unitPrice, price_unit: unit, discount, discount_percent: discountPercent, discount_enabled: discountEnabled, discount_code_id: discountEnabled ? (Number(order.discount_code_id || previous?.discount_code_id) || undefined) : undefined, total_price: money(subtotal - discount) });
   }
   next.orders = normalizedOrders;
   for (const followUp of (next.followUpOrders || [])) {

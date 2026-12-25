@@ -161,7 +161,7 @@ interface CRMContextType {
   addOpportunity: (opp: Omit<Opportunity, 'opportunity_id' | 'date_created'>) => void;
   updateOpportunityStatus: (id: number, newStatus: Opportunity['status'], notes?: string) => void;
 
-  addOrder: (order: Omit<Order, 'order_id' | 'order_date'>) => void;
+  addOrder: (order: Omit<Order, 'order_id' | 'order_date'>) => number;
 
   updateFollowUpStatus: (id: number, newStatus: FollowUpStatus, notes?: string) => void;
   addFollowUpOrder: (fu: Omit<FollowUpOrder, 'follow_up_orders_id' | 'date_of_inquiry'>) => void;
@@ -866,6 +866,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setFollowUpOrders((prev) => [newFollowUp, ...prev]);
     logHistory('follow_up_orders', 'follow_up_orders_id', 'None', `#${followUpId} (Scheduled 24h)`, 'AUTOMATION');
+    return orderId;
   };
 
   // 3. Opportunities Table Automations:
