@@ -8,7 +8,7 @@ import { Order } from '../../types/crm';
 import { TablePagination } from '../common/TablePagination';
 import { DateRangeFilter, isWithinDateRange } from './DateRangeFilter';
 
-export const OrdersTable: React.FC = () => {
+export const OrdersTable: React.FC<{openDiscountTools?:boolean;openDiscountAudit?:boolean}> = ({openDiscountTools=false,openDiscountAudit=false}) => {
   const [viewRecord, setViewRecord] = useState<Record<string, unknown> | null>(null);
   const {
     orders,
@@ -87,14 +87,26 @@ export const OrdersTable: React.FC = () => {
   const [editOrderStatus, setEditOrderStatus] = useState('Pending');
 
   const [invoiceSuccessMsg, setInvoiceSuccessMsg] = useState<string | null>(null);
-  const [showDiscountTools, setShowDiscountTools] = useState(false);
+  const [showDiscountTools, setShowDiscountTools] = useState(openDiscountTools && canGenerateDiscount);
   const [generatorEmployeeId, setGeneratorEmployeeId] = useState('');
   const [generatorPin, setGeneratorPin] = useState('');
   const [generatorType, setGeneratorType] = useState<'percent'|'fixed'>('percent');
   const [generatorValue, setGeneratorValue] = useState('');
   const [generatedCode, setGeneratedCode] = useState('');
   const [auditRows, setAuditRows] = useState<any[]>([]);
-  const [showDiscountAudit, setShowDiscountAudit] = useState(false);
+  const [showDiscountAudit, setShowDiscountAudit] = useState(openDiscountAudit && canViewDiscountAudit);
+
+  useEffect(() => {
+    if (!openDiscountAudit || !canViewDiscountAudit) return;
+    let cancelled = false;
+    fetch('/api/discount-codes/audit',{credentials:'same-origin'}).then(async r=>({ok:r.ok,data:await r.json()})).then(({ok,data})=>{
+      if(cancelled)return;
+      if(!ok){alert(data.error||'Audit access denied.');setShowDiscountAudit(false);return;}
+      setAuditRows(data.rows||[]);
+    }).catch(()=>{if(!cancelled){alert('Could not load discount audit.');setShowDiscountAudit(false);}});
+    return ()=>{cancelled=true;};
+  }, [openDiscountAudit,canViewDiscountAudit]);
+
 
   const associatedFarmName = selectedFarmName;
   const selectedFarm = farmRegistries.find(f => f.farm_name === selectedFarmName);
@@ -374,8 +386,6 @@ export const OrdersTable: React.FC = () => {
             </button>
           )}
 
-          {canGenerateDiscount && <button type="button" onClick={()=>setShowDiscountTools(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-violet-300 text-violet-800 rounded text-xs font-semibold">Generate Discount Code</button>}
-          {canViewDiscountAudit && <button type="button" onClick={async()=>{const r=await fetch('/api/discount-codes/audit',{credentials:'same-origin'});const j=await r.json();if(!r.ok){alert(j.error||'Audit access denied.');return;}setAuditRows(j.rows||[]);setShowDiscountAudit(true);}} className="inline-flex items-center gap-1.5 px-3 py-1.5 border rounded text-xs">Discount Audit</button>}
           <button
             onClick={() => { const farm = farmRegistries[0]?.farm_name || ''; setSelectedFarmName(farm); setUnitPrice(Number(marketPrices.find(p => p.name === selectedCategory)?.price || 0)); setDiscountEnabled(false); setDiscount(0); setSelectedContactPerson(contactPeople.find(c => c.farm_name === farm && c.is_active === 'yes')?.contact_person_name || ''); setIsModalOpen(true); }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-neutral-800 text-white rounded text-xs font-semibold shadow-xs transition cursor-pointer"

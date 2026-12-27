@@ -1,4 +1,4 @@
-# Farm CRM v2.11.9
+# Farm CRM v2.12.0
 
 Single-document guide for fresh installation, configuration, operations, backup/restore, and the Android Payment Bridge.
 
@@ -189,10 +189,23 @@ The production deployment uses the Dockerfile and Docker Compose; do not run the
 Earlier release history remains represented in the CRM's in-app About/version history where implemented. This README is the package's single Markdown documentation file.
 
 
-## 11. Current release — v2.11.9
+## 11. Previous release — v2.11.9
 
 - Renamed the payment review page to **Payment Notification Center** and moved it into **CRM → Sales**.
 - Separated Android device registration, device status and revocation into **Payment Device Administration**.
 - Device administration is visible only to Admin and Super Admin accounts and is independently enforced by the server.
 - Payment notifications and review actions require the `payment_bridge` permission. Sales Agent receives this permission by default; other roles can be granted it by an administrator.
 - Removed visible company/product-name references from application chrome, login copy, invoice fallback, exports, Android companion labels and release documentation. Existing technical identifiers and integration contracts are retained for compatibility.
+
+
+## 12. Current release — v2.12.0
+
+- Reorganized navigation into expandable Management, Sales, Operations, People, Payroll, Administration and Expenses Reports groups.
+- Overview and Business Intelligence are grouped under Management.
+- Payment Device Administration, Generate Discount Code and Discount Audit are grouped under Administration; existing discount permissions remain enforced.
+- Expenses Reports sections now appear below the CRM groups in the same sidebar; the separate CRM / Expenses Reports switcher is removed.
+- Preserved per-section icon customization, color branding and hover animation.
+- Record detail windows can be resized and use a larger responsive viewport with independently scrollable content.
+- Updated About/version history and package metadata to v2.12.0.
+
+This remains a fresh-install package. Do not use its initialization SQL against an existing populated database.

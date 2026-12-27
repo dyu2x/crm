@@ -23,6 +23,8 @@ export type TabKey =
   | 'dashboard'
   | 'business_intelligence'
   | 'about'
+  | 'discount_code_admin'
+  | 'discount_audit'
   | 'automation'
   | 'opportunities'
   | 'orders'

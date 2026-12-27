@@ -28,6 +28,8 @@ import { AutomationView } from './components/AutomationView';
 
 const sectionTitles: Record<TabKey, { title: string; subtitle: string }> = {
   business_intelligence: { title: 'Business Intelligence & Financial Management', subtitle: 'Management reporting, collected revenue, receivables and sales performance' },
+  discount_code_admin: { title: 'Generate Discount Code', subtitle: 'Create authorized single-use discount codes' },
+  discount_audit: { title: 'Discount Audit', subtitle: 'Review generated and redeemed discount codes' },
   automation: { title: 'Automation & Workflow Management', subtitle: 'Configurable rules, reminders, approvals and execution history' },
   about: { title: 'About', subtitle: 'Application information and version history' },
   dashboard: {
@@ -150,15 +152,19 @@ const MainLayout: React.FC = () => {
     if (activeTab === 'automation') return <AutomationView />;
     if (activeTab === 'payment_bridge') return <PaymentBridgeView mode="notifications" />;
     if (activeTab === 'payment_bridge_admin') return <PaymentBridgeView mode="admin" />;
-    if (workspace === 'expenses') return <ExpensesReportsView activeTab={activeTab} />;
-    const allowedTabs = currentUser?.role === 'Super Admin' ? Object.keys(sectionTitles) : [...(rolePermissions[currentUser?.role || ''] || ['dashboard']), 'about'];
-    if (!allowedTabs.includes(activeTab)) return allowedTabs.includes('dashboard') ? <DashboardView setActiveTab={setActiveTab} setWorkspace={setWorkspace} /> : <div className="p-8 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-600">No CRM sections are assigned to your role. Please contact an administrator.</div>;
+    if (activeTab === 'discount_code_admin') return <OrdersTable openDiscountTools />;
+    if (activeTab === 'discount_audit') return <OrdersTable openDiscountAudit />;
+    const expenseTabs: TabKey[] = ['expenses_overview','employees','attendance','weekly_attendance','salaries','disbursements','purchases','extra_expenses','disbursements_list','purchases_list','deposit_transactions','payment_method_list','expense_report_item_list','petty_cash'];
+    const roleCaps = rolePermissions[currentUser?.role || ''] || ['dashboard'];
+    const allowedTabs = currentUser?.role === 'Super Admin' ? Object.keys(sectionTitles) : [...roleCaps, 'about', ...(roleCaps.includes('discount:generate') ? ['discount_code_admin'] : []), ...(roleCaps.includes('discount:view-audit') ? ['discount_audit'] : [])];
+    if (!allowedTabs.includes(activeTab)) return allowedTabs.includes('dashboard') ? <DashboardView setActiveTab={setActiveTab} setWorkspace={(next) => { setWorkspace(next); if (next === 'expenses') setActiveTab('expenses_overview'); }} /> : <div className="p-8 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-600">No CRM sections are assigned to your role. Please contact an administrator.</div>;
+    if (expenseTabs.includes(activeTab)) return <ExpensesReportsView activeTab={activeTab} />;
     switch (activeTab) {
       case 'business_intelligence': return <BusinessIntelligenceView />;
       case 'about': return <AboutView />;
       case 'automation': return <AutomationView />;
       case 'dashboard':
-        return <DashboardView setActiveTab={setActiveTab} setWorkspace={setWorkspace} />;
+        return <DashboardView setActiveTab={setActiveTab} setWorkspace={(next) => { setWorkspace(next); if (next === 'expenses') setActiveTab('expenses_overview'); }} />;
       case 'opportunities':
         return <OpportunitiesTable />;
       case 'orders':
@@ -185,7 +191,7 @@ const MainLayout: React.FC = () => {
         return <StatusTablesView />;
       case 'petty_cash': return <ExpensesReportsView activeTab={'expenses_overview' as TabKey} />;
       default:
-        return <DashboardView setActiveTab={setActiveTab} setWorkspace={setWorkspace} />;
+        return <DashboardView setActiveTab={setActiveTab} setWorkspace={(next) => { setWorkspace(next); if (next === 'expenses') setActiveTab('expenses_overview'); }} />;
     }
   };
 
@@ -203,7 +209,7 @@ const MainLayout: React.FC = () => {
         isCollapsed={isCollapsed}
         setIsCollapsed={setIsCollapsed}
         workspace={workspace}
-        setWorkspace={(next) => { setWorkspace(next); if (next === 'crm') setActiveTab('dashboard'); else setActiveTab('expenses_overview'); }}
+        setWorkspace={(next) => { setWorkspace(next); setActiveTab(next === 'crm' ? 'dashboard' : 'expenses_overview'); }}
         onOpenBranding={() => setIsBrandingOpen(true)}
         onOpenDeployment={() => setIsDeploymentOpen(true)}
         onOpenAbout={() => setIsAboutOpen(true)}
