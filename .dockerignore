@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.env
+*.zip
+*.md
+.DS_Store
+__MACOSX
+backups/
+tests/
+android-payment-bridge/
+scripts/
+metadata.json
