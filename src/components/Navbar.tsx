@@ -37,7 +37,7 @@ export type TabKey =
   | 'histories'
   | 'status_tables'
   | 'petty_cash'
-  | 'expenses_overview' | 'employees' | 'attendance' | 'weekly_attendance' | 'salaries' | 'disbursements' | 'purchases' | 'extra_expenses' | 'disbursements_list' | 'purchases_list' | 'deposit_transactions' | 'payment_method_list' | 'expense_report_item_list' | 'payment_bridge';
+  | 'expenses_overview' | 'employees' | 'attendance' | 'weekly_attendance' | 'salaries' | 'disbursements' | 'purchases' | 'extra_expenses' | 'disbursements_list' | 'purchases_list' | 'deposit_transactions' | 'payment_method_list' | 'expense_report_item_list' | 'payment_bridge' | 'payment_bridge_admin';
 
 interface Props {
   activeTab: TabKey;
@@ -91,7 +91,7 @@ export const Navbar: React.FC<Props> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm text-neutral-900 tracking-tight">
-                {branding.company_name || 'Mesina Farms'}
+                {branding.company_name || 'Farm Operations'}
               </span>
             </div>
             <p className="text-[11px] text-neutral-400 hidden sm:block">

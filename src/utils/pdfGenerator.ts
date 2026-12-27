@@ -17,7 +17,7 @@ export function generateInstallationProcedurePdf(): Blob {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(255, 255, 255);
-  doc.text('MESINA FARMS CRM', 40, 36);
+  doc.text('FARM CRM', 40, 36);
 
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
@@ -77,7 +77,7 @@ export function generateInstallationProcedurePdf(): Blob {
   // Section 1
   addHeading('1. System Architecture & Prerequisites');
   addParagraph(
-    'This guide details the complete deployment procedure for Mesina Farms CRM on Ubuntu 20.04, 22.04, or 24.04 LTS with Docker & Docker Compose. The environment includes an isolated PostgreSQL 16 database container with persistent data volumes and healthcheck probes, paired with the responsive Node.js full-stack CRM application.'
+    'This guide details the complete deployment procedure for Farm CRM on Ubuntu 20.04, 22.04, or 24.04 LTS with Docker & Docker Compose. The environment includes an isolated PostgreSQL 16 database container with persistent data volumes and healthcheck probes, paired with the responsive Node.js full-stack CRM application.'
   );
   addParagraph('Minimum Server Requirements: 2 CPU Cores, 2GB RAM, 20GB SSD, Ubuntu LTS 64-bit with root or sudo permissions.');
 
@@ -100,10 +100,10 @@ export function generateInstallationProcedurePdf(): Blob {
 
   // Section 3
   addHeading('3. Project Directory Setup & Configuration');
-  addParagraph('Extract Mesina-Farms-CRM-Fresh-Install.zip onto your Ubuntu server (e.g., in /opt/mesina_crm), then enter the CRM project folder:');
+  addParagraph('Extract Farm-CRM-Fresh-Install.zip onto your Ubuntu server (e.g., in /opt/farm_crm), then enter the CRM project folder:');
   addCodeBlock([
-    'sudo mkdir -p /opt/mesina_crm && cd /opt/mesina_crm',
-    'unzip Mesina-Farms-CRM-Fresh-Install.zip',
+    'sudo mkdir -p /opt/farm_crm && cd /opt/farm_crm',
+    'unzip Farm-CRM-Fresh-Install.zip',
     'cd CRM-AIO-main',
     'cp .env.example .env',
     'nano .env',
@@ -144,10 +144,10 @@ export function generateInstallationProcedurePdf(): Blob {
   addParagraph('Regular database backups can be taken via automated pg_dump or the Admin UI export button:');
   addCodeBlock([
     '# Take automated live database snapshot',
-    'docker exec -t mesina_crm_postgres pg_dump -U crm_user mesina_crm > backup_$(date +%Y%m%d_%H%M%S).sql',
+    'docker exec -t crm_postgres pg_dump -U crm_user mesina_crm > backup_$(date +%Y%m%d_%H%M%S).sql',
     '',
     '# Restore database from backup file',
-    'cat backup_file.sql | docker exec -i mesina_crm_postgres psql -U crm_user -d mesina_crm'
+    'cat backup_file.sql | docker exec -i crm_postgres psql -U crm_user -d mesina_crm'
   ]);
 
   // Section 7
@@ -155,7 +155,7 @@ export function generateInstallationProcedurePdf(): Blob {
   addParagraph('To expose your CRM on standard HTTPS port 443 with Let\'s Encrypt SSL, configure Nginx to proxy port 3000:');
   addCodeBlock([
     'server {',
-    '    server_name crm.mesinafarms.ph;',
+    '    server_name YOUR-CRM-DOMAIN;',
     '    location / {',
     '        proxy_pass http://localhost:3000;',
     '        proxy_set_header Host $host;',
@@ -171,7 +171,7 @@ export function generateInstallationProcedurePdf(): Blob {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text(`Mesina Farms CRM - Ubuntu Deployment Guide | Page ${i} of ${totalPages}`, 40, 815);
+    doc.text(`Farm CRM - Ubuntu Deployment Guide | Page ${i} of ${totalPages}`, 40, 815);
     doc.text(`Generated: ${formatPHDate(new Date())}`, pageWidth - 140, 815);
   }
 

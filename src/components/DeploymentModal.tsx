@@ -22,7 +22,7 @@ export const DeploymentModal: React.FC<Props> = ({ isOpen, onClose }) => {
       const url = URL.createObjectURL(zipBlob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'mesina_farms_crm_ubuntu_docker.zip';
+      a.download = 'farm_crm_ubuntu_docker.zip';
       a.click();
       URL.revokeObjectURL(url);
       setDownloadSuccess(true);
@@ -39,7 +39,7 @@ export const DeploymentModal: React.FC<Props> = ({ isOpen, onClose }) => {
     const url = URL.createObjectURL(pdfBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'Mesina_Farms_CRM_Deployment_Guide.pdf';
+    a.download = 'Farm_CRM_Deployment_Guide.pdf';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -53,15 +53,15 @@ export const DeploymentModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const terminalSteps = [
     {
       title: '1. Prepare Ubuntu Directory',
-      cmd: 'sudo mkdir -p /opt/mesina_crm && cd /opt/mesina_crm',
+      cmd: 'sudo mkdir -p /opt/farm_crm && cd /opt/farm_crm',
     },
     {
       title: '2. Unzip Deployment Bundle',
-      cmd: 'unzip mesina_farms_crm_ubuntu_docker.zip',
+      cmd: 'unzip farm_crm_ubuntu_docker.zip',
     },
     {
       title: '3. Build & Start Docker Stack',
-      cmd: 'cd /opt/mesina_crm/crm-main && cp .env.example .env && nano .env && docker compose up -d --build',
+      cmd: 'cd /opt/farm_crm/crm-main && cp .env.example .env && nano .env && docker compose up -d --build',
     },
     {
       title: '4. Verify services and health',

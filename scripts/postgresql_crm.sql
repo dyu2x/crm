@@ -1,5 +1,5 @@
 -- ====================================================================
--- Mesina Farms CRM — fresh-install PostgreSQL schema
+-- Farm CRM — fresh-install PostgreSQL schema
 -- Compatible with PostgreSQL 14, 15 and 16.
 -- Designed for a fresh PostgreSQL database; safe to initialize on an empty database.
 -- Application version: 2.10.01. The CRM state document is synchronized with normalized tables for direct pgAdmin access.
@@ -64,7 +64,7 @@ CREATE INDEX idx_auth_login_attempts_blocked_until ON auth_login_attempts(blocke
 -- 2. LOOKUP / REFERENCE TABLES
 CREATE TABLE crm_branding (
     id SERIAL PRIMARY KEY,
-    company_name VARCHAR(255) NOT NULL DEFAULT 'Mesina Farms',
+    company_name VARCHAR(255) NOT NULL DEFAULT 'Farm Operations',
     company_logo TEXT,
     tagline VARCHAR(255) DEFAULT 'Orders, deliveries and follow-ups in one place.',
     subtitle VARCHAR(255) DEFAULT 'Track every farm from first order to collected payment.',
@@ -478,7 +478,7 @@ CREATE INDEX idx_revenues_delivered ON revenues(delivered_date);
 
 -- 5. INITIAL SEED DATA
 INSERT INTO crm_branding (id, company_name, tagline, subtitle)
-VALUES (1, 'Mesina Farms', 'Orders, deliveries and follow-ups in one place.', 'Track every farm from first order to collected payment.')
+VALUES (1, 'Farm Operations', 'Orders, deliveries and follow-ups in one place.', 'Track every farm from first order to collected payment.')
 ON CONFLICT (id) DO NOTHING;
 
 -- The initial Admin account is provisioned securely by server.mjs using ADMIN_INITIAL_PASSWORD.
@@ -587,7 +587,7 @@ CREATE TABLE deposit_transactions (
 );
 CREATE INDEX idx_deposit_transactions_date ON deposit_transactions(date);
 
--- Mesina Payment Bridge: additive tables; never modifies or deletes existing financial records.
+-- Payment Bridge: additive tables; never modifies or deletes existing financial records.
 CREATE TABLE payment_bridge_devices (
  id BIGSERIAL PRIMARY KEY, device_name VARCHAR(120) NOT NULL,
  token_hash CHAR(64) NOT NULL UNIQUE, status VARCHAR(20) NOT NULL DEFAULT 'Active' CHECK(status IN ('Active','Revoked')),

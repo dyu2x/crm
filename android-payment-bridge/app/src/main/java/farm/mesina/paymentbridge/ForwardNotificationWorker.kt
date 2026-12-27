@@ -22,8 +22,8 @@ class ForwardNotificationWorker(context:Context,params:WorkerParameters):Worker(
             .put("provider_transaction_id",inputData.getString("provider_transaction_id"))
             .put("transaction_at",inputData.getString("transaction_at") ?: java.time.Instant.now().toString()).toString().toRequestBody("application/json".toMediaType())
         return try {
-            val request=Request.Builder().url("$base/api/payment-bridge/notifications").header("X-Mesina-Device-Id",id)
-                .header("X-Mesina-Device-Password",devicePassword).post(body).build()
+            val request=Request.Builder().url("$base/api/payment-bridge/notifications").header("X-Payment-Device-Id",id)
+                .header("X-Payment-Device-Password",devicePassword).post(body).build()
             OkHttpClient.Builder().callTimeout(20,TimeUnit.SECONDS).build().newCall(request).execute().use { response ->
                 when { response.isSuccessful -> Result.success(); response.code in 400..499 -> Result.failure(); else -> Result.retry() }
             }

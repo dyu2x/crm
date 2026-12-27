@@ -124,7 +124,7 @@ export const AdminBrandingModal: React.FC<Props> = ({ isOpen, onClose, onOpenDep
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url;
-      a.download = `mesina_crm_backup_${getPHDateInputValue()}.sql`;
+      a.download = `farm_crm_backup_${getPHDateInputValue()}.sql`;
       a.click(); URL.revokeObjectURL(url);
       const exportId = response.headers.get('X-CRM-Backup-Export-Id');
       if (!exportId) throw new Error('Backup downloaded, but its export confirmation was missing. Export again before truncating.');
@@ -208,7 +208,7 @@ export const AdminBrandingModal: React.FC<Props> = ({ isOpen, onClose, onOpenDep
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-neutral-300 rounded focus:outline-none focus:ring-1 focus:ring-black focus:border-black"
-                  placeholder="e.g. Mesina Farms"
+                  placeholder="e.g. Farm Operations"
                   required
                 />
               </div>

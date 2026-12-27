@@ -67,6 +67,7 @@ export const Sidebar: React.FC<Props> = ({
     { key: 'opportunities', label: 'Opportunities', group: 'Sales', icon: <Target className="w-4 h-4 shrink-0" />, badge: opportunities.length },
     { key: 'orders', label: 'Orders', group: 'Sales', icon: <ShoppingCart className="w-4 h-4 shrink-0" />, badge: orders.filter(order => !['order complete', 'cancelled'].includes((order.status || 'Pending').trim().toLowerCase())).length },
     { key: 'follow_up_orders', label: 'Follow-ups', group: 'Sales', icon: <PhoneCall className="w-4 h-4 shrink-0" />, badge: followUpOrders.filter(f => f.status === 'Scheduled').length },
+    { key: 'payment_bridge', label: 'Payment Notification Center', group: 'Sales', icon: <Shield className="w-4 h-4 shrink-0" /> },
     { key: 'invoices', label: 'Invoices', group: 'Operations', icon: <FileSpreadsheet className="w-4 h-4 shrink-0" /> },
     { key: 'deliveries', label: 'Deliveries', group: 'Operations', icon: <Truck className="w-4 h-4 shrink-0" />, badge: deliveries.filter(d => d.status === 'Pending' || d.status === 'Out for Delivery').length },
     { key: 'revenues', label: 'Revenues', group: 'Operations', icon: <span className="w-4 h-4 shrink-0 inline-flex items-center justify-center font-semibold leading-none transition-transform duration-200 hover:-translate-y-0.5 hover:scale-110">₱</span> },
@@ -91,9 +92,9 @@ export const Sidebar: React.FC<Props> = ({
     {key:'purchases',label:'Purchases',group:'Expenses',icon:<Settings className="w-4 h-4 shrink-0"/>},
     {key:'extra_expenses',label:'Extra Expenses',group:'Expenses',icon:<FileSpreadsheet className="w-4 h-4 shrink-0"/>},
     {key:'deposit_transactions',label:'Deposit Transactions',group:'Cash Management',icon:<Wallet className="w-4 h-4 shrink-0"/>},
-    {key:'payment_bridge',label:'Mesina Payment Bridge',group:'Cash Management',icon:<Shield className="w-4 h-4 shrink-0"/>},
+    {key:'payment_bridge_admin',label:'Payment Device Administration',group:'Administration',icon:<Shield className="w-4 h-4 shrink-0"/>},
   ];
-  const navItems: { key: TabKey; label: string; icon: React.ReactNode; badge?: number; group?: string }[] = workspace === 'expenses' ? expenseNavItems : crmNavItems;
+  const navItems: { key: TabKey; label: string; icon: React.ReactNode; badge?: number; group?: string }[] = workspace === 'expenses' ? expenseNavItems.filter(item => item.key !== 'payment_bridge_admin' || isAdmin) : crmNavItems;
   const allowedTabs = isSuperAdmin ? navItems.map(item => item.key) : (rolePermissions[currentUser?.role || ''] || ['dashboard']);
   const extraItems: {key:TabKey;label:string;icon:React.ReactNode;badge?:number;group?:string}[] = [];
   // Keep the workspace switcher available when the user has access to at least one expense page.
@@ -183,7 +184,7 @@ export const Sidebar: React.FC<Props> = ({
               {!isCollapsed && (
                 <div className="truncate">
                   <div className="font-bold text-sm text-neutral-900 tracking-tight truncate">
-                    {branding.company_name || 'Mesina Farms'}
+                    {branding.company_name || 'Farm Operations'}
                   </div>
                   <button type="button" onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About</button>
                 </div>

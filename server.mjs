@@ -10,7 +10,7 @@ import { paginateRecords, buildFinancialReconciliation } from './src/utils/serve
 import { diffRecords } from './src/utils/auditDiff.mjs';
 
 const { Pool } = pg;
-import { isMesinaPaymentMessage } from './src/utils/paymentBridge.mjs';
+import { isPaymentNoteMessage } from './src/utils/paymentBridge.mjs';
 
 const app = express();
 const APP_TIME_ZONE = 'Asia/Manila';
@@ -114,10 +114,10 @@ app.use(express.json({ limit: '25mb' }));
 
 
 const tableKeys = ['branding','agents','marketPrices','farmRegistries','contactPeople','opportunities','orders','followUpOrders','invoices','deliveries','revenues','histories','opportunityStatuses','followUpStatuses','followUpMethods','deliveryStatuses','paymentStatuses','paymentMethods','orderStatuses','rolePermissions','overviewVisibility','opportunitiesSources'];
-const tabToState = { automation: null, dashboard: null, opportunities:'opportunities', orders:'orders', follow_up_orders:'followUpOrders', invoices:'invoices', deliveries:'deliveries', revenues:'revenues', farm_registries:'farmRegistries', contact_people:'contactPeople', agents:'agents', catalog:'marketPrices', histories:'histories', status_tables:['opportunityStatuses','opportunitiesSources','followUpStatuses','followUpMethods','deliveryStatuses','paymentStatuses','paymentMethods'] };
+const tabToState = { automation: null, dashboard: null, opportunities:'opportunities', orders:'orders', follow_up_orders:'followUpOrders', invoices:'invoices', deliveries:'deliveries', revenues:'revenues', farm_registries:'farmRegistries', contact_people:'contactPeople', agents:'agents', catalog:'marketPrices', histories:'histories', status_tables:['opportunityStatuses','opportunitiesSources','followUpStatuses','followUpMethods','deliveryStatuses','paymentStatuses','paymentMethods'], payment_bridge:null, payment_bridge_admin:null };
 const defaultPermissions = {
-  Admin: [...Object.keys(tabToState),'business_intelligence','expenses_overview','employees','attendance','weekly_attendance','salaries','disbursements','disbursements_list','purchases','purchases_list','extra_expenses','petty_cash','deposit_transactions','payment_method_list','expense_report_item_list','payment_bridge'],
-  'Sales Agent':['dashboard','opportunities','orders','follow_up_orders','farm_registries','contact_people','catalog'],
+  Admin: [...Object.keys(tabToState),'business_intelligence','expenses_overview','employees','attendance','weekly_attendance','salaries','disbursements','disbursements_list','purchases','purchases_list','extra_expenses','petty_cash','deposit_transactions','payment_method_list','expense_report_item_list','payment_bridge','payment_bridge_admin'],
+  'Sales Agent':['dashboard','opportunities','orders','follow_up_orders','farm_registries','contact_people','catalog','payment_bridge'],
   Manager:['dashboard','agents'],
   'Booking Agent':['dashboard','opportunities','orders','follow_up_orders','farm_registries','contact_people','catalog'],
   'Delivery Agent':['dashboard','orders','deliveries','farm_registries','contact_people'],
@@ -150,6 +150,8 @@ async function init() {
     WHERE ipv4_address IS NULL AND ip_address IS NOT NULL AND position(':' in ip_address) = 0`);
   await pool.query(`UPDATE histories SET ipv6_address = ip_address
     WHERE ipv6_address IS NULL AND ip_address IS NOT NULL AND position(':' in ip_address) > 0`);
+  await pool.query(`UPDATE crm_branding SET company_name='Farm Operations' WHERE company_name='Mesina Farms'`);
+  await pool.query(`UPDATE crm_state SET state=jsonb_set(state,'{branding,company_name}','\"Farm Operations\"'::jsonb,true),updated_at=now() WHERE id=1 AND state#>>'{branding,company_name}'='Mesina Farms'`);
   await pool.query(`ALTER TABLE crm_branding ADD COLUMN IF NOT EXISTS login_heading varchar(255), ADD COLUMN IF NOT EXISTS login_description text, ADD COLUMN IF NOT EXISTS login_footer varchar(255), ADD COLUMN IF NOT EXISTS login_background_image text, ADD COLUMN IF NOT EXISTS table_icon_config jsonb NOT NULL DEFAULT '{}'::jsonb`);
   await pool.query(`ALTER TABLE agents ADD COLUMN IF NOT EXISTS zitadel_user_id TEXT UNIQUE`);
   await pool.query(`ALTER TABLE agents ADD COLUMN IF NOT EXISTS discount_pin_hash TEXT`);
@@ -163,8 +165,8 @@ async function init() {
   await pool.query(`CREATE TABLE IF NOT EXISTS uploads (id BIGSERIAL PRIMARY KEY, entity_type VARCHAR(40) NOT NULL CHECK (entity_type IN ('deliveries','disbursements','purchases','extra_expenses','deposit_transactions')), entity_id BIGINT NOT NULL, file_name TEXT NOT NULL, mime_type VARCHAR(255) NOT NULL DEFAULT 'application/octet-stream', file_size BIGINT NOT NULL CHECK (file_size >= 0), file_data BYTEA NOT NULL, uploaded_by VARCHAR(255), created_at TIMESTAMPTZ NOT NULL DEFAULT now()); CREATE INDEX IF NOT EXISTS idx_uploads_entity ON uploads(entity_type,entity_id,created_at DESC)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS expense_report_item_list (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, description TEXT)`);
   await pool.query(`INSERT INTO roles(name,description,is_system) VALUES('Super Admin','Unrestricted CRM superuser access',true) ON CONFLICT(name) DO NOTHING`);
-  await pool.query(`UPDATE crm_state SET state=jsonb_set(state,'{rolePermissions,Admin}',(SELECT COALESCE(jsonb_agg(DISTINCT value),'[]'::jsonb) FROM jsonb_array_elements_text(COALESCE(state#>'{rolePermissions,Admin}','[]'::jsonb) || '["business_intelligence","automation","petty_cash","deposit_transactions","payment_method_list","expense_report_item_list","payment_bridge"]'::jsonb) AS p(value)),true),updated_at=now() WHERE id=1`);
-  // Mesina Payment Bridge: additive, idempotent schema. Existing financial records are untouched.
+  await pool.query(`UPDATE crm_state SET state=jsonb_set(jsonb_set(state,'{rolePermissions,Admin}',(SELECT COALESCE(jsonb_agg(DISTINCT value),'[]'::jsonb) FROM jsonb_array_elements_text(COALESCE(state#>'{rolePermissions,Admin}','[]'::jsonb) || '["business_intelligence","automation","petty_cash","deposit_transactions","payment_method_list","expense_report_item_list","payment_bridge","payment_bridge_admin"]'::jsonb) AS p(value)),true),'{rolePermissions,Sales Agent}',(SELECT COALESCE(jsonb_agg(DISTINCT value),'[]'::jsonb) FROM jsonb_array_elements_text(COALESCE(state#>'{rolePermissions,Sales Agent}','[]'::jsonb) || '["payment_bridge"]'::jsonb) AS p(value)),true),updated_at=now() WHERE id=1`);
+  // Payment Bridge: additive, idempotent schema. Existing financial records are untouched.
   await pool.query(`CREATE TABLE IF NOT EXISTS payment_bridge_devices (
     id BIGSERIAL PRIMARY KEY, device_name VARCHAR(120) NOT NULL,
     token_hash CHAR(64) NOT NULL UNIQUE, status VARCHAR(20) NOT NULL DEFAULT 'Active' CHECK(status IN ('Active','Revoked')),
@@ -507,7 +509,7 @@ async function requireExpensePermission(req,res,next) {
     next();
   } catch (e) { res.status(500).json({error:'Unable to verify expenses permissions'}); }
 }
-// Mesina Payment Bridge API. Device credentials are provisioned by an Admin and
+// Payment notification device API. Device credentials are provisioned by an Admin and
 // stored only as SHA-256 hashes. The bridge API is intended to be reachable only
 // over the private NetBird network; do not publish it through a public tunnel.
 function hasPaymentBridgePermission(user, state) {
@@ -515,8 +517,8 @@ function hasPaymentBridgePermission(user, state) {
 }
 async function paymentBridgeDeviceAuth(req,res,next) {
   try {
-    const id=String(req.header('x-mesina-device-id')||'');
-    const token=String(req.header('x-mesina-device-password')||req.header('x-mesina-device-token')||'');
+    const id=String(req.header('x-payment-device-id')||req.header('x-mesina-device-id')||'');
+    const token=String(req.header('x-payment-device-password')||req.header('x-mesina-device-password')||req.header('x-mesina-device-token')||'');
     if (!/^\d+$/.test(id) || token.length < 32 || token.length > 256) return res.status(401).json({error:'Device authentication required'});
     const hash=crypto.createHash('sha256').update(token).digest('hex');
     const result=await pool.query("SELECT id,device_name FROM payment_bridge_devices WHERE id=$1 AND status='Active' AND token_hash=$2",[Number(id),hash]);
@@ -558,7 +560,7 @@ app.post('/api/payment-bridge/notifications', paymentBridgeDeviceAuth, async (re
   const message=typeof b.payment_message==='string' ? b.payment_message.normalize('NFKC').trim() : '';
   // Strict allowlist: only the payment-note field is checked, never the full notification.
   if (!['GCash','Maya'].includes(provider)) return res.status(400).json({error:'Unsupported provider.'});
-  if (!isMesinaPaymentMessage(message)) return res.status(422).json({error:'Payment message does not match the required mfp prefix.'});
+  if (!isPaymentNoteMessage(message)) return res.status(422).json({error:'Payment message does not match the required mfp prefix.'});
   const amount=Number(b.amount);
   if (!Number.isFinite(amount) || amount<=0 || amount>100000000) return res.status(400).json({error:'A valid positive payment amount is required.'});
   const transactionId=String(b.provider_transaction_id||'').trim().slice(0,255)||null;
@@ -829,7 +831,7 @@ app.get('/api/backup.sql', auth, async (req,res) => {
     }
     const expenseItemRows = (await pool.query('SELECT name,description FROM expense_report_item_list ORDER BY name')).rows;
     const expenseItemSql = expenseItemRows.map(row => `INSERT INTO expense_report_item_list(name,description) VALUES (${sqlLiteral(row.name)},${row.description == null ? 'NULL' : sqlLiteral(row.description)}) ON CONFLICT(name) DO UPDATE SET description=EXCLUDED.description;`).join('\n');
-    const sql = `-- Mesina Farms CRM PostgreSQL data backup\n-- Import with pgAdmin Query Tool or the CRM Admin backup importer.\n-- MESINA_CRM_STATE_BASE64:${encoded}\nBEGIN;\nCREATE TABLE IF NOT EXISTS crm_state_records (table_name varchar(80) NOT NULL, record_key text NOT NULL, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(table_name,record_key));\nCREATE TABLE IF NOT EXISTS expense_report_item_list (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, description TEXT);\nINSERT INTO crm_state(id,state,updated_at) VALUES (1, convert_from(decode('${encoded}','base64'),'UTF8')::jsonb, now()) ON CONFLICT(id) DO UPDATE SET state=EXCLUDED.state, updated_at=now();\nDELETE FROM crm_state_records;\n${mirrorSql.join('\n')}\n${expenseItemSql}\nCOMMIT;\n`;
+    const sql = `-- Farm CRM PostgreSQL data backup\n-- Import with pgAdmin Query Tool or the CRM Admin backup importer.\n-- MESINA_CRM_STATE_BASE64:${encoded}\nBEGIN;\nCREATE TABLE IF NOT EXISTS crm_state_records (table_name varchar(80) NOT NULL, record_key text NOT NULL, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(table_name,record_key));\nCREATE TABLE IF NOT EXISTS expense_report_item_list (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, description TEXT);\nINSERT INTO crm_state(id,state,updated_at) VALUES (1, convert_from(decode('${encoded}','base64'),'UTF8')::jsonb, now()) ON CONFLICT(id) DO UPDATE SET state=EXCLUDED.state, updated_at=now();\nDELETE FROM crm_state_records;\n${mirrorSql.join('\n')}\n${expenseItemSql}\nCOMMIT;\n`;
     const exportId = crypto.randomUUID();
     // Only the most recent completed export may authorize one truncate operation.
     await pool.query('UPDATE crm_backup_exports SET consumed_at=now() WHERE admin_agent_id=$1 AND consumed_at IS NULL',[req.user.agent_id]);
@@ -837,7 +839,7 @@ app.get('/api/backup.sql', auth, async (req,res) => {
     res.setHeader('X-CRM-Backup-Export-Id',exportId);
     res.setHeader('Access-Control-Expose-Headers','X-CRM-Backup-Export-Id');
     res.setHeader('Content-Type','application/sql; charset=utf-8');
-    res.setHeader('Content-Disposition',`attachment; filename=mesina_crm_backup_${new Date().toISOString().slice(0,10)}.sql`);
+    res.setHeader('Content-Disposition',`attachment; filename=farm_crm_backup_${new Date().toISOString().slice(0,10)}.sql`);
     res.send(sql);
   } catch (error) { console.error('SQL export failed:',error); res.status(500).json({error:'Unable to create SQL backup'}); }
 });
@@ -1670,4 +1672,4 @@ const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const dist=path.join(__dirname,'dist');
 app.use(express.static(dist,{index:false, maxAge:'1h'}));
 app.get('*',(req,res)=>{ if(req.path.startsWith('/api/')) return res.status(404).json({error:'Not found'}); res.sendFile(path.join(dist,'index.html')); });
-init().then(()=>{app.listen(port,'0.0.0.0',()=>console.log(`Mesina Farms CRM v2.11.7 listening on ${port}`)); runAutomations().catch(console.error); setInterval(()=>runAutomations().catch(console.error),60000);}).catch(err=>{console.error('Startup failed:',err);process.exit(1)});
+init().then(()=>{app.listen(port,'0.0.0.0',()=>console.log(`Farm CRM v2.11.9 listening on ${port}`)); runAutomations().catch(console.error); setInterval(()=>runAutomations().catch(console.error),60000);}).catch(err=>{console.error('Startup failed:',err);process.exit(1)});

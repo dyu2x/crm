@@ -91,7 +91,8 @@ const sectionTitles: Record<TabKey, { title: string; subtitle: string }> = {
   purchases_list: { title: 'Purchases List', subtitle: 'Manage purchase categories' },
   deposit_transactions: { title: 'Deposit Transactions', subtitle: 'Record incoming deposits and payment references' },
   payment_method_list: { title: 'Payment Method List', subtitle: 'Manage deposit payment method options' },
-  payment_bridge: { title: 'Mesina Payment Bridge', subtitle: 'Review incoming GCash and Maya payment notifications' },
+  payment_bridge: { title: 'Payment Notification Center', subtitle: 'Review incoming GCash and Maya payment notifications' },
+  payment_bridge_admin: { title: 'Payment Device Administration', subtitle: 'Manage authorized payment notification devices' },
   status_tables: {
     title: 'Status & Lookup Master Tables',
     subtitle: 'System dropdown options and pipeline stages (Admin authorized)',
@@ -147,7 +148,9 @@ const MainLayout: React.FC = () => {
   const renderContent = () => {
     if (activeTab === 'about') return <AboutView />;
     if (activeTab === 'automation') return <AutomationView />;
-    if (workspace === 'expenses') return activeTab === 'payment_bridge' ? <PaymentBridgeView /> : <ExpensesReportsView activeTab={activeTab} />;
+    if (activeTab === 'payment_bridge') return <PaymentBridgeView mode="notifications" />;
+    if (activeTab === 'payment_bridge_admin') return <PaymentBridgeView mode="admin" />;
+    if (workspace === 'expenses') return <ExpensesReportsView activeTab={activeTab} />;
     const allowedTabs = currentUser?.role === 'Super Admin' ? Object.keys(sectionTitles) : [...(rolePermissions[currentUser?.role || ''] || ['dashboard']), 'about'];
     if (!allowedTabs.includes(activeTab)) return allowedTabs.includes('dashboard') ? <DashboardView setActiveTab={setActiveTab} setWorkspace={setWorkspace} /> : <div className="p-8 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-600">No CRM sections are assigned to your role. Please contact an administrator.</div>;
     switch (activeTab) {
@@ -187,7 +190,7 @@ const MainLayout: React.FC = () => {
   };
 
   const currentMeta = sectionTitles[activeTab] || {
-    title: 'Mesina Farms CRM',
+    title: 'Farm CRM',
     subtitle: 'Aquaculture operations and customer relations management',
   };
 

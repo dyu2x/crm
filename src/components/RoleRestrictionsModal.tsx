@@ -26,6 +26,7 @@ const allTablesList: { key: TabKey; label: string; desc: string }[] = [
   { key: 'opportunities', label: 'Opportunities Pipeline', desc: 'Sales pipeline, prospective buyers, lead stages' },
   { key: 'orders', label: 'Orders Management', desc: 'Placed orders, automated 24h follow-up queue' },
   { key: 'follow_up_orders', label: 'Follow-ups & Inquiries', desc: 'Quality complaints, resolution, callbacks' },
+  { key: 'payment_bridge', label: 'Payment Notification Center', desc: 'View and review incoming wallet payment notifications' },
   { key: 'invoices', label: 'Billing & Invoices', desc: 'Official receipts, unit pricing, total amounts' },
   { key: 'deliveries', label: 'Deliveries & Logistics', desc: 'GPS routes, fulfillment signatures, payment status' },
   { key: 'revenues', label: 'Recognized Revenues', desc: 'Settled funds (Delivered AND Paid in Full)' },

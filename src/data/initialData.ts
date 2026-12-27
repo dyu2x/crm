@@ -16,7 +16,7 @@ import {
 
 export const initialBranding: CRMBranding = {
   id: 1,
-  company_name: 'Mesina Farms',
+  company_name: 'Farm Operations',
   company_logo: '',
   tagline: 'Orders, deliveries and follow-ups in one place.',
   subtitle: 'Track every farm from first order to collected payment.',
@@ -142,6 +142,8 @@ export const initialRolePermissions: Record<string, string[]> = {
     'deposit_transactions',
     'payment_method_list',
     'expense_report_item_list',
+    'payment_bridge',
+    'payment_bridge_admin',
   ],
   Manager: [
     'dashboard',
@@ -171,6 +173,7 @@ export const initialRolePermissions: Record<string, string[]> = {
     'farm_registries',
     'contact_people',
     'catalog',
+    'payment_bridge',
   ],
 };
 

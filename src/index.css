@@ -27,7 +27,7 @@
   .nav-table-icon:hover, .nav-table-icon:active { transform: none; }
 }
 
-/* Mesina CRM user-selected theme. The preference is stored per account and
+/* CRM user-selected theme. The preference is stored per account and
    applied consistently to the main workspace, forms, tables and dialogs. */
 :root { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }

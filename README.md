@@ -1,4 +1,4 @@
-# Mesina Farms CRM v2.11.8
+# Farm CRM v2.11.9
 
 Single-document guide for fresh installation, configuration, operations, backup/restore, and the Android Payment Bridge.
 
@@ -136,7 +136,7 @@ The `android-payment-bridge/` folder contains the Android companion source. It f
 
 ### Configure the CRM device
 
-1. In CRM, open **Expenses → Mesina Payment Bridge**.
+1. In CRM, open **CRM → Sales → Payment Notification Center**.
 2. Register the Samsung device.
 3. Record the generated device ID and one-time device password securely. The password is not a CRM login password or JWT secret; the CRM stores only its SHA-256 hash.
 4. Revoke and re-register the device if the password is lost or exposed.
@@ -149,7 +149,7 @@ Configure:
 - Private CRM HTTPS base URL reachable from the phone.
 - Numeric device ID and device password from CRM registration.
 - Installed package IDs for GCash and Maya.
-- Android Notification Access for Mesina Payment Bridge.
+- Android Notification Access for Payment Bridge.
 
 Android 8.0 (API 26) or newer is required. Do not enter wallet passwords or OTPs. The companion reads eligible notification content only; it cannot initiate payments or access wallet inbox/history. Notification formats vary, so verify behavior with a legitimate low-value transaction and continue manual wallet-side verification. Do not expose the bridge through a public route.
 
@@ -175,7 +175,7 @@ The production deployment uses the Dockerfile and Docker Compose; do not run the
 - User inactivity timeout defaults to 60 minutes and can be configured with `SESSION_IDLE_TIMEOUT_MINUTES`.
 - Role permissions are enforced by the server; hiding a control in the interface is not the security boundary.
 
-## 10. Current release — v2.11.8
+## 10. Base release — v2.11.8
 
 - Moved each user's separate Discount Authorization password setup to **My Profile**.
 - Shows the password section only to users permitted to generate discount codes, plus Super Admin; the server independently checks permission.
@@ -187,3 +187,12 @@ The production deployment uses the Dockerfile and Docker Compose; do not run the
 - Updated About/version information and package metadata for v2.11.8.
 
 Earlier release history remains represented in the CRM's in-app About/version history where implemented. This README is the package's single Markdown documentation file.
+
+
+## 11. Current release — v2.11.9
+
+- Renamed the payment review page to **Payment Notification Center** and moved it into **CRM → Sales**.
+- Separated Android device registration, device status and revocation into **Payment Device Administration**.
+- Device administration is visible only to Admin and Super Admin accounts and is independently enforced by the server.
+- Payment notifications and review actions require the `payment_bridge` permission. Sales Agent receives this permission by default; other roles can be granted it by an administrator.
+- Removed visible company/product-name references from application chrome, login copy, invoice fallback, exports, Android companion labels and release documentation. Existing technical identifiers and integration contracts are retained for compatibility.

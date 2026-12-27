@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 STAMP=$(date +%Y%m%d_%H%M%S)
-OUT="${1:-./backups/mesina_crm_${STAMP}.sql}"
+OUT="${1:-./backups/farm_crm_${STAMP}.sql}"
 mkdir -p "$(dirname "$OUT")"
 TMP="${OUT}.tmp"
 trap 'rm -f "$TMP"' EXIT
