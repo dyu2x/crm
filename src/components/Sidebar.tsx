@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as LucideIcons from 'lucide-react';
 import {
   LayoutDashboard, BarChart3, Workflow, Target, ShoppingCart, PhoneCall,
   FileSpreadsheet, Truck, Wallet, Compass, Users, Fish, Shield, History,
-  Sliders, PanelLeftClose, PanelLeftOpen, ChevronDown, Building2, UserRound,
+  Sliders, PanelLeftClose, PanelLeftOpen, ChevronRight, Building2, UserRound, X,
 } from 'lucide-react';
 import { useCRM } from '../context/CRMContext';
 import { TabKey } from './Navbar';
@@ -65,8 +65,18 @@ export const Sidebar: React.FC<Props> = ({
   const visible = items.filter(i=>(allowed.includes(i.key) || (i.key==='discount_code_admin' && roleCaps.includes('discount:generate')) || (i.key==='discount_audit' && roleCaps.includes('discount:view-audit'))) && (!i.adminOnly || isAdmin) && (i.key!=='discount_code_admin' || isSuperAdmin || roleCaps.includes('discount:generate')) && (i.key!=='discount_audit' || isSuperAdmin || isAdmin || roleCaps.includes('discount:view-audit')));
   const groups = [...new Set(visible.map(i=>i.group))];
   const activeGroup = visible.find(i=>i.key===activeTab)?.group || 'Management';
-  const [expandedGroups,setExpandedGroups] = useState<string[]>([activeGroup]);
-  React.useEffect(()=>{ if(activeGroup && !expandedGroups.includes(activeGroup)) setExpandedGroups(prev=>[...prev,activeGroup]); },[activeGroup]);
+  const [openGroup,setOpenGroup] = useState<string|null>(null);
+  const menuRootRef = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!openGroup) return;
+    const onPointerDown=(event:PointerEvent)=>{
+      if(menuRootRef.current && !menuRootRef.current.contains(event.target as Node)) setOpenGroup(null);
+    };
+    const onKeyDown=(event:KeyboardEvent)=>{ if(event.key==='Escape') setOpenGroup(null); };
+    document.addEventListener('pointerdown',onPointerDown);
+    document.addEventListener('keydown',onKeyDown);
+    return ()=>{document.removeEventListener('pointerdown',onPointerDown);document.removeEventListener('keydown',onKeyDown);};
+  },[openGroup]);
   const defaults:Record<string,string> = {
     dashboard:'LayoutDashboard',business_intelligence:'BarChart3',catalog:'Fish',opportunities:'Target',orders:'ShoppingCart',
     follow_up_orders:'PhoneCall',payment_bridge:'Shield',invoices:'FileSpreadsheet',deliveries:'Truck',revenues:'Wallet',
@@ -88,32 +98,39 @@ export const Sidebar: React.FC<Props> = ({
       <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-4">
         <div className={`flex min-w-0 items-center gap-3 ${isCollapsed?'justify-center w-full':''}`}>
           <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded text-sm font-bold text-neutral-700">{branding.company_logo?<img src={branding.company_logo} alt={branding.company_name} className="h-full w-full object-contain"/>:<span>{initial}</span>}</div>
-          {!isCollapsed&&<div className="min-w-0"><div className="truncate text-sm font-bold">{branding.company_name||'Farm Operations'}</div><button onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About · v2.12.0</button></div>}
+          {!isCollapsed&&<div className="min-w-0"><div className="truncate text-sm font-bold">{branding.company_name||'Farm Operations'}</div><button onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About · v2.12.1</button></div>}
         </div>
         {!isCollapsed&&<button onClick={()=>setIsCollapsed(true)} className="hidden rounded p-1.5 text-neutral-400 hover:bg-neutral-100 md:flex" title="Collapse sidebar"><PanelLeftClose className="h-4 w-4"/></button>}
         {isCollapsed&&<button onClick={()=>setIsCollapsed(false)} className="hidden rounded p-1.5 text-neutral-500 hover:bg-neutral-100 md:flex" title="Expand sidebar"><PanelLeftOpen className="h-4 w-4"/></button>}
       </div>
+      <div ref={menuRootRef} className="relative flex min-h-0 flex-1 flex-col">
       <nav className="no-scrollbar flex-1 space-y-1 overflow-y-auto p-2">
         {groups.map(group=>{
-          const open=expandedGroups.includes(group);
+          const selected=openGroup===group;
           const groupIcon:Record<string,React.ReactNode>={Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>};
-          return <section key={group} className="mb-1">
-            {!isCollapsed?<button onClick={()=>setExpandedGroups(prev=>open?prev.filter(x=>x!==group):[...prev,group])} aria-expanded={open} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition ${visible.some(i=>i.group===group&&i.key===activeTab)?'bg-neutral-100 text-neutral-900':'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'}`}>
-              <span className="nav-table-icon">{groupIcon[group]}</span><span className="flex-1">{group}</span><ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open?'rotate-180':''}`}/>
-            </button>:<button onClick={()=>setExpandedGroups(prev=>open?prev.filter(x=>x!==group):[...prev,group])} title={group} className={`mx-auto flex w-full justify-center rounded-lg p-2.5 ${open?'bg-neutral-100':'text-neutral-600 hover:bg-neutral-100'}`}>{groupIcon[group]}</button>}
-            <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out ${open?'grid-rows-[1fr] opacity-100':'grid-rows-[0fr] opacity-0'}`}><div className="overflow-hidden">
-              {open&&visible.filter(i=>i.group===group).map(item=>{
-                const active=activeTab===item.key;
-                return <button key={item.key} onClick={()=>{setActiveTab(item.key);setMobileOpen(false);}} title={isCollapsed?item.label:undefined} className={`group relative mt-0.5 flex w-full items-center gap-3 rounded-md py-2 pl-4 pr-3 text-xs font-medium transition ${active?'bg-neutral-900 text-white shadow-xs':'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'} ${isCollapsed?'justify-center px-0':''}`}>
-                  {renderIcon(item.key,item.icon)}{!isCollapsed&&<span className="min-w-0 flex-1 truncate text-left">{item.label}</span>}
-                  {!isCollapsed&&!!item.badge&&item.badge>0&&<span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${active?'bg-neutral-700 text-white':'bg-neutral-200 text-neutral-700'}`}>{item.badge}</span>}
-                  {isCollapsed&&<span className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-[11px] text-white opacity-0 shadow group-hover:opacity-100">{item.label}</span>}
-                </button>;
-              })}
-            </div></div>
-          </section>;
+          return <button key={group} type="button" onClick={()=>setOpenGroup(prev=>prev===group?null:group)} aria-haspopup="menu" aria-expanded={selected} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition ${activeGroup===group?'bg-neutral-100 text-neutral-900':'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'} ${selected?'ring-1 ring-neutral-300':''}`}>
+            <span className="nav-table-icon inline-flex h-5 w-5 shrink-0 items-center justify-center">{groupIcon[group]}</span>
+            {!isCollapsed&&<><span className="min-w-0 flex-1 truncate">{group}</span><ChevronRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5"/></>}
+            {isCollapsed&&<span className="pointer-events-none absolute left-16 z-50 ml-2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-[11px] text-white opacity-0 shadow group-hover:opacity-100">{group}</span>}
+          </button>;
         })}
       </nav>
+      {openGroup&&<div role="menu" aria-label={`${openGroup} submenu`} className={`absolute left-full top-2 z-[100] ml-2 w-[280px] overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.16)] dark:border-neutral-700 dark:bg-neutral-900 ${isCollapsed?'ml-2':''}`}>
+        <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
+          <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100"><span className="nav-table-icon">{{Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>}[openGroup]}</span>{openGroup}</div>
+          <button type="button" onClick={()=>setOpenGroup(null)} aria-label="Close submenu" className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"><X className="h-4 w-4"/></button>
+        </div>
+        <div className="max-h-[min(70vh,560px)] overflow-y-auto p-2">
+          {visible.filter(i=>i.group===openGroup).map(item=>{
+            const active=activeTab===item.key;
+            return <button key={item.key} type="button" role="menuitem" onClick={()=>{setActiveTab(item.key);setOpenGroup(null);setMobileOpen(false);}} className={`group mt-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${active?'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white':'text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'}`}>
+              {renderIcon(item.key,item.icon)}<span className="min-w-0 flex-1">{item.label}</span>
+              {!!item.badge&&item.badge>0&&<span className="rounded-full bg-neutral-200 px-2 py-0.5 font-mono text-[10px] text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100">{item.badge}</span>}
+            </button>;
+          })}
+        </div>
+      </div>}
+      </div>
     </aside>
   </>;
 };

@@ -1,4 +1,4 @@
-# Farm CRM v2.12.0
+# Farm CRM v2.12.1
 
 Single-document guide for fresh installation, configuration, operations, backup/restore, and the Android Payment Bridge.
 
@@ -198,7 +198,7 @@ Earlier release history remains represented in the CRM's in-app About/version hi
 - Removed visible company/product-name references from application chrome, login copy, invoice fallback, exports, Android companion labels and release documentation. Existing technical identifiers and integration contracts are retained for compatibility.
 
 
-## 12. Current release — v2.12.0
+## 12. Previous release — v2.12.0
 
 - Reorganized navigation into expandable Management, Sales, Operations, People, Payroll, Administration and Expenses Reports groups.
 - Overview and Business Intelligence are grouped under Management.
@@ -209,3 +209,10 @@ Earlier release history remains represented in the CRM's in-app About/version hi
 - Updated About/version history and package metadata to v2.12.0.
 
 This remains a fresh-install package. Do not use its initialization SQL against an existing populated database.
+
+
+## Current release — v2.12.1
+- Navigation groups open compact floating submenu panels to the right of the sidebar, following the interaction pattern shown in the supplied ChatGPT screenshot.
+- Click the group again, click outside, or press Escape to close the panel.
+- Selecting a submenu navigates to that section and closes the panel.
+- Preserves existing role-based visibility, custom icon colors, hover animation and branding.
