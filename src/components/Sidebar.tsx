@@ -29,7 +29,7 @@ export const Sidebar: React.FC<Props> = ({
   const { branding, currentUser, opportunities, orders, followUpOrders, deliveries, rolePermissions } = useCRM();
   const isAdmin = ['Admin','Super Admin'].includes(currentUser?.role || '');
   const isSuperAdmin = currentUser?.role === 'Super Admin';
-  const items: {key:TabKey;label:string;group:string;icon:React.ReactNode;badge?:number;adminOnly?:boolean}[] = [
+  const items: {key:TabKey;label:string;group:string;subGroup?:string;icon:React.ReactNode;badge?:number;adminOnly?:boolean}[] = [
     {key:'dashboard',label:'Overview',group:'Management',icon:<LayoutDashboard/>},
     {key:'business_intelligence',label:'Business Intelligence',group:'Management',icon:<BarChart3/>},
     {key:'catalog',label:'Catalog & Pricing',group:'Management',icon:<Fish/>},
@@ -40,10 +40,10 @@ export const Sidebar: React.FC<Props> = ({
     {key:'invoices',label:'Invoices',group:'Operations',icon:<FileSpreadsheet/>},
     {key:'deliveries',label:'Deliveries',group:'Operations',icon:<Truck/>,badge:deliveries.filter(d=>d.status==='Pending'||d.status==='Out for Delivery').length},
     {key:'revenues',label:'Revenues',group:'Operations',icon:<Wallet/>},
-    {key:'farm_registries',label:'Farm Registries',group:'People',icon:<Compass/>},
-    {key:'contact_people',label:'Contact People',group:'People',icon:<Users/>},
-    {key:'employees',label:'Employees',group:'People',icon:<UserRound/>},
-    {key:'attendance',label:'Attendance',group:'People',icon:<FileSpreadsheet/>},
+    {key:'farm_registries',label:'Farm Registries',group:'People',subGroup:'Customer Records',icon:<Compass/>},
+    {key:'contact_people',label:'Contact People',group:'People',subGroup:'Customer Records',icon:<Users/>},
+    {key:'employees',label:'Employees',group:'People',subGroup:'Company Employees',icon:<UserRound/>},
+    {key:'attendance',label:'Attendance',group:'People',subGroup:'Company Employees',icon:<FileSpreadsheet/>},
     {key:'weekly_attendance',label:'Weekly Attendance',group:'Payroll',icon:<FileSpreadsheet/>},
     {key:'salaries',label:'Salaries',group:'Payroll',icon:<Wallet/>},
     {key:'agents',label:'Agents & Access Control',group:'Administration',icon:<Shield/>},
@@ -98,7 +98,7 @@ export const Sidebar: React.FC<Props> = ({
       <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-4">
         <div className={`flex min-w-0 items-center gap-3 ${isCollapsed?'justify-center w-full':''}`}>
           <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded text-sm font-bold text-neutral-700">{branding.company_logo?<img src={branding.company_logo} alt={branding.company_name} className="h-full w-full object-contain"/>:<span>{initial}</span>}</div>
-          {!isCollapsed&&<div className="min-w-0"><div className="truncate text-sm font-bold">{branding.company_name||'Farm Operations'}</div><button onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About · v2.12.1</button></div>}
+          {!isCollapsed&&<div className="min-w-0"><div className="truncate text-sm font-bold">{branding.company_name||'Farm Operations'}</div><button onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About · v2.12.2</button></div>}
         </div>
         {!isCollapsed&&<button onClick={()=>setIsCollapsed(true)} className="hidden rounded p-1.5 text-neutral-400 hover:bg-neutral-100 md:flex" title="Collapse sidebar"><PanelLeftClose className="h-4 w-4"/></button>}
         {isCollapsed&&<button onClick={()=>setIsCollapsed(false)} className="hidden rounded p-1.5 text-neutral-500 hover:bg-neutral-100 md:flex" title="Expand sidebar"><PanelLeftOpen className="h-4 w-4"/></button>}
@@ -108,7 +108,7 @@ export const Sidebar: React.FC<Props> = ({
         {groups.map(group=>{
           const selected=openGroup===group;
           const groupIcon:Record<string,React.ReactNode>={Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>};
-          return <button key={group} type="button" onClick={()=>setOpenGroup(prev=>prev===group?null:group)} aria-haspopup="menu" aria-expanded={selected} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition ${activeGroup===group?'bg-neutral-100 text-neutral-900':'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'} ${selected?'ring-1 ring-neutral-300':''}`}>
+          return <button key={group} type="button" onClick={()=>setOpenGroup(prev=>prev===group?null:group)} aria-haspopup="menu" aria-expanded={selected} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${activeGroup===group?'bg-neutral-100 text-neutral-900':'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'} ${selected?'ring-1 ring-neutral-300':''}`}>
             <span className="nav-table-icon inline-flex h-5 w-5 shrink-0 items-center justify-center">{groupIcon[group]}</span>
             {!isCollapsed&&<><span className="min-w-0 flex-1 truncate">{group}</span><ChevronRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5"/></>}
             {isCollapsed&&<span className="pointer-events-none absolute left-16 z-50 ml-2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-[11px] text-white opacity-0 shadow group-hover:opacity-100">{group}</span>}
@@ -117,17 +117,17 @@ export const Sidebar: React.FC<Props> = ({
       </nav>
       {openGroup&&<div role="menu" aria-label={`${openGroup} submenu`} className={`absolute left-full top-2 z-[100] ml-2 w-[280px] overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.16)] dark:border-neutral-700 dark:bg-neutral-900 ${isCollapsed?'ml-2':''}`}>
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
-          <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100"><span className="nav-table-icon">{{Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>}[openGroup]}</span>{openGroup}</div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-neutral-900 dark:text-neutral-100"><span className="nav-table-icon">{{Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>}[openGroup]}</span>{openGroup}</div>
           <button type="button" onClick={()=>setOpenGroup(null)} aria-label="Close submenu" className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"><X className="h-4 w-4"/></button>
         </div>
         <div className="max-h-[min(70vh,560px)] overflow-y-auto p-2">
-          {visible.filter(i=>i.group===openGroup).map(item=>{
+          {(openGroup==='People' ? ['Customer Records','Company Employees'].flatMap(section=>[{section,items:visible.filter(i=>i.group===openGroup&&i.subGroup===section)}]) : [{section:'',items:visible.filter(i=>i.group===openGroup)}]).filter(({items})=>items.length>0).map(({section,items:sectionItems})=><React.Fragment key={section||openGroup}>{section&&<div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">{section}</div>}{sectionItems.map(item=>{
             const active=activeTab===item.key;
-            return <button key={item.key} type="button" role="menuitem" onClick={()=>{setActiveTab(item.key);setOpenGroup(null);setMobileOpen(false);}} className={`group mt-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${active?'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white':'text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'}`}>
+            return <button key={item.key} type="button" role="menuitem" onClick={()=>{setActiveTab(item.key);setOpenGroup(null);setMobileOpen(false);}} className={`group mt-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs transition ${active?'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white':'text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'}`}>
               {renderIcon(item.key,item.icon)}<span className="min-w-0 flex-1">{item.label}</span>
               {!!item.badge&&item.badge>0&&<span className="rounded-full bg-neutral-200 px-2 py-0.5 font-mono text-[10px] text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100">{item.badge}</span>}
             </button>;
-          })}
+          })}</React.Fragment>)}
         </div>
       </div>}
       </div>

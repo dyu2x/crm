@@ -1,4 +1,4 @@
-# Farm CRM v2.12.1
+# Farm CRM v2.12.2
 
 Single-document guide for fresh installation, configuration, operations, backup/restore, and the Android Payment Bridge.
 
@@ -211,8 +211,12 @@ Earlier release history remains represented in the CRM's in-app About/version hi
 This remains a fresh-install package. Do not use its initialization SQL against an existing populated database.
 
 
-## Current release — v2.12.1
-- Navigation groups open compact floating submenu panels to the right of the sidebar, following the interaction pattern shown in the supplied ChatGPT screenshot.
-- Click the group again, click outside, or press Escape to close the panel.
-- Selecting a submenu navigates to that section and closes the panel.
-- Preserves existing role-based visibility, custom icon colors, hover animation and branding.
+## Current release — v2.12.2
+
+- Navigation groups open compact floating submenu panels to the right of the sidebar, following the interaction pattern shown in the supplied ChatGPT screenshot. Click the group again, click outside, or press Escape to close the panel.
+- Fixed Expenses Reports > Petty Cash so it opens the petty cash balance view rather than the Employees table.
+- Added dedicated Administration > Generate Discount Code and Administration > Discount Audit pages. Generated codes remain visible after generation; audit records load directly in the audit page.
+- Organized People into Customer Records (Farm Registries and Contact People) and Company Employees (Employees and Attendance).
+- Restored compact sidebar and submenu typography while preserving role-based visibility, custom icon colors, hover animation and company branding.
+
+This is a fresh-install package. Back up existing CRM data before deployment. Do not run its initialization SQL against an existing populated production database.

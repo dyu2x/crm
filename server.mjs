@@ -621,7 +621,7 @@ app.get('/api/expenses/petty-cash', auth, async (req,res) => {
     if (!isSuperAdminUser(req.user)) {
       const state = await getState();
       const tabs = allowedTabs(req.user, state);
-      const canViewCash = tabs.some(tab => ['expenses_overview','deposit_transactions','disbursements','purchases','extra_expenses'].includes(tab));
+      const canViewCash = tabs.some(tab => ['petty_cash','expenses_overview','deposit_transactions','disbursements','purchases','extra_expenses'].includes(tab));
       if (!canViewCash) return res.status(403).json({error:'You do not have permission to view petty cash.'});
     }
     const [deposits,disbursements,purchases,extra] = await Promise.all([
@@ -811,7 +811,7 @@ app.get('/api/discount-codes/audit', auth, async (req,res)=>{
   try {await pool.query("UPDATE discount_codes SET status='Expired' WHERE status='Generated' AND expires_at<=now()");const r=await pool.query(`SELECT d.id,d.code,d.discount_type,d.discount_value,d.created_at,d.expires_at,d.redeemed_at,d.status,g.name AS generated_by,g.agent_id AS generated_by_id,u.name AS redeemed_by,u.agent_id AS redeemed_by_id,d.order_id FROM discount_codes d JOIN agents g ON g.agent_id=d.generated_by LEFT JOIN agents u ON u.agent_id=d.redeemed_by ORDER BY d.created_at DESC LIMIT 1000`);res.json({rows:r.rows});}catch(e){res.status(500).json({error:'Could not load discount audit.'});}
 });
 
-app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({status:'ok',version:'2.11.7',database:'connected'}); } catch { res.status(503).json({status:'error',database:'unavailable'}); } });
+app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({status:'ok',version:'2.12.2',database:'connected'}); } catch { res.status(503).json({status:'error',database:'unavailable'}); } });
 app.get('/api/backup.sql', auth, async (req,res) => {
   if (!isAdminUser(req.user)) return res.status(403).json({error:'Administrator access required'});
   try {

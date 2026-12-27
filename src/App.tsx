@@ -15,7 +15,7 @@ import { AgentsTable } from './components/tables/AgentsTable';
 import { CatalogTable } from './components/tables/CatalogTable';
 import { HistoriesTable } from './components/tables/HistoriesTable';
 import { StatusTablesView } from './components/tables/StatusTablesView';
-import { ExpensesReportsView } from './components/expenses/ExpensesReportsView';
+import { ExpensesReportsView, PettyCashView } from './components/expenses/ExpensesReportsView';
 import { PaymentBridgeView } from './components/expenses/PaymentBridgeView';
 import { AdminBrandingModal } from './components/AdminBrandingModal';
 import { DeploymentModal } from './components/DeploymentModal';
@@ -25,6 +25,7 @@ import { LoginPage } from './components/LoginPage';
 import { BusinessIntelligenceView } from './components/BusinessIntelligenceView';
 import { AboutView } from './components/AboutView';
 import { AutomationView } from './components/AutomationView';
+import { DiscountCodeAdminView } from './components/DiscountCodeAdminView';
 
 const sectionTitles: Record<TabKey, { title: string; subtitle: string }> = {
   business_intelligence: { title: 'Business Intelligence & Financial Management', subtitle: 'Management reporting, collected revenue, receivables and sales performance' },
@@ -93,6 +94,7 @@ const sectionTitles: Record<TabKey, { title: string; subtitle: string }> = {
   purchases_list: { title: 'Purchases List', subtitle: 'Manage purchase categories' },
   deposit_transactions: { title: 'Deposit Transactions', subtitle: 'Record incoming deposits and payment references' },
   payment_method_list: { title: 'Payment Method List', subtitle: 'Manage deposit payment method options' },
+  expense_report_item_list: { title: 'Expense Report Item List', subtitle: 'Manage expense report item dropdown options' },
   payment_bridge: { title: 'Payment Notification Center', subtitle: 'Review incoming GCash and Maya payment notifications' },
   payment_bridge_admin: { title: 'Payment Device Administration', subtitle: 'Manage authorized payment notification devices' },
   status_tables: {
@@ -152,9 +154,10 @@ const MainLayout: React.FC = () => {
     if (activeTab === 'automation') return <AutomationView />;
     if (activeTab === 'payment_bridge') return <PaymentBridgeView mode="notifications" />;
     if (activeTab === 'payment_bridge_admin') return <PaymentBridgeView mode="admin" />;
-    if (activeTab === 'discount_code_admin') return <OrdersTable openDiscountTools />;
-    if (activeTab === 'discount_audit') return <OrdersTable openDiscountAudit />;
-    const expenseTabs: TabKey[] = ['expenses_overview','employees','attendance','weekly_attendance','salaries','disbursements','purchases','extra_expenses','disbursements_list','purchases_list','deposit_transactions','payment_method_list','expense_report_item_list','petty_cash'];
+    if (activeTab === 'petty_cash') return <PettyCashView />;
+    if (activeTab === 'discount_code_admin') return <DiscountCodeAdminView mode="generate" />;
+    if (activeTab === 'discount_audit') return <DiscountCodeAdminView mode="audit" />;
+    const expenseTabs: TabKey[] = ['expenses_overview','employees','attendance','weekly_attendance','salaries','disbursements','purchases','extra_expenses','disbursements_list','purchases_list','deposit_transactions','payment_method_list','expense_report_item_list'];
     const roleCaps = rolePermissions[currentUser?.role || ''] || ['dashboard'];
     const allowedTabs = currentUser?.role === 'Super Admin' ? Object.keys(sectionTitles) : [...roleCaps, 'about', ...(roleCaps.includes('discount:generate') ? ['discount_code_admin'] : []), ...(roleCaps.includes('discount:view-audit') ? ['discount_audit'] : [])];
     if (!allowedTabs.includes(activeTab)) return allowedTabs.includes('dashboard') ? <DashboardView setActiveTab={setActiveTab} setWorkspace={(next) => { setWorkspace(next); if (next === 'expenses') setActiveTab('expenses_overview'); }} /> : <div className="p-8 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-600">No CRM sections are assigned to your role. Please contact an administrator.</div>;
@@ -189,8 +192,7 @@ const MainLayout: React.FC = () => {
         return <HistoriesTable />;
       case 'status_tables':
         return <StatusTablesView />;
-      case 'petty_cash': return <ExpensesReportsView activeTab={'expenses_overview' as TabKey} />;
-      default:
+            default:
         return <DashboardView setActiveTab={setActiveTab} setWorkspace={(next) => { setWorkspace(next); if (next === 'expenses') setActiveTab('expenses_overview'); }} />;
     }
   };

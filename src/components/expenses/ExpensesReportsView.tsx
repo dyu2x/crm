@@ -94,6 +94,15 @@ export const ExpensesReportsView:React.FC<{activeTab:TabKey}> = ({activeTab})=>{
 };
 
 
+export const PettyCashView:React.FC = ()=>{
+ const [data,setData]=useState<any|null>(null); const [error,setError]=useState(''); const [loading,setLoading]=useState(true);
+ const load=async()=>{try{const r=await fetch('/api/expenses/petty-cash',{cache:'no-store',credentials:'same-origin'});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to load petty cash');setData(d);setError('');}catch(e:any){setError(e.message||'Unable to load petty cash');}finally{setLoading(false)}};
+ useEffect(()=>{void load();const timer=window.setInterval(()=>void load(),10000);return()=>window.clearInterval(timer)},[]);
+ const peso=(v:any)=>`₱${Number(v||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+ return <div className="space-y-4"><div className="flex items-center justify-between"><div><h2 className="text-base font-semibold">Petty Cash</h2><p className="text-xs text-neutral-500">Available cash balance from completed deposits less paid cash expenses.</p></div><button onClick={()=>{setLoading(true);void load()}} className="rounded border px-3 py-2 text-xs">Refresh</button></div>{error&&<div className="rounded border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</div>}{loading&&!data?<div className="rounded border bg-white p-6 text-xs text-neutral-500">Loading petty cash…</div>:data&&<><div className="rounded-xl border border-neutral-200 bg-white p-5"><div className="text-xs text-neutral-500">Current petty cash balance</div><div className="mt-1 text-3xl font-semibold tracking-tight">{peso(data.pettyCash)}</div></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Completed deposits',data.deposits],['Disbursements',data.disbursements],['Purchases',data.purchases],['Extra expenses',data.extraExpenses]].map(([label,value])=><div key={String(label)} className="rounded-lg border border-neutral-200 bg-white p-4"><div className="text-xs text-neutral-500">{label}</div><div className="mt-1 text-lg font-semibold">{peso(value)}</div></div>)}</div><p className="text-[11px] text-neutral-500">Credit-card expenses and unpaid expenses are excluded from the petty cash calculation.</p></>}</div>;
+};
+
+
 const ExpensesOverviewView:React.FC = ()=>{
  const {currentUser,rolePermissions}=useCRM();
  const [data,setData]=useState<Record<string,any[]>>({});
