@@ -1,4 +1,4 @@
-# Farm CRM v2.12.2
+# Farm CRM v2.12.3
 
 Single-document guide for fresh installation, configuration, operations, backup/restore, and the Android Payment Bridge.
 
@@ -211,7 +211,7 @@ Earlier release history remains represented in the CRM's in-app About/version hi
 This remains a fresh-install package. Do not use its initialization SQL against an existing populated database.
 
 
-## Current release — v2.12.2
+## Current release — v2.12.3
 
 - Navigation groups open compact floating submenu panels to the right of the sidebar, following the interaction pattern shown in the supplied ChatGPT screenshot. Click the group again, click outside, or press Escape to close the panel.
 - Fixed Expenses Reports > Petty Cash so it opens the petty cash balance view rather than the Employees table.

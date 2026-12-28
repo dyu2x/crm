@@ -94,11 +94,11 @@ export const Sidebar: React.FC<Props> = ({
   };
   return <>
     {mobileOpen&&<div onClick={()=>setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/50 md:hidden"/>}
-    <aside className={`fixed md:sticky top-0 left-0 z-40 flex h-screen flex-col border-r border-neutral-200 bg-white transition-all duration-200 ${isCollapsed?'w-[4.5rem]':'w-64'} ${mobileOpen?'translate-x-0':'-translate-x-full md:translate-x-0'}`}>
+    <aside className={`fixed md:sticky top-0 left-0 z-40 flex h-screen flex-col border-r border-neutral-200 bg-white transition-all duration-200 ${mobileOpen?'w-64':isCollapsed?'w-[4.5rem]':'w-64'} ${mobileOpen?'translate-x-0':'-translate-x-full md:translate-x-0'}`}>
       <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-4">
         <div className={`flex min-w-0 items-center gap-3 ${isCollapsed?'justify-center w-full':''}`}>
           <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded text-sm font-bold text-neutral-700">{branding.company_logo?<img src={branding.company_logo} alt={branding.company_name} className="h-full w-full object-contain"/>:<span>{initial}</span>}</div>
-          {!isCollapsed&&<div className="min-w-0"><div className="truncate text-sm font-bold">{branding.company_name||'Farm Operations'}</div><button onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About · v2.12.2</button></div>}
+          {!isCollapsed&&<div className="min-w-0"><div className="truncate text-sm font-bold">{branding.company_name||'Farm Operations'}</div><button onClick={onOpenAbout} className="text-[10px] font-semibold text-blue-700 hover:underline">About · v2.12.3</button></div>}
         </div>
         {!isCollapsed&&<button onClick={()=>setIsCollapsed(true)} className="hidden rounded p-1.5 text-neutral-400 hover:bg-neutral-100 md:flex" title="Collapse sidebar"><PanelLeftClose className="h-4 w-4"/></button>}
         {isCollapsed&&<button onClick={()=>setIsCollapsed(false)} className="hidden rounded p-1.5 text-neutral-500 hover:bg-neutral-100 md:flex" title="Expand sidebar"><PanelLeftOpen className="h-4 w-4"/></button>}
@@ -110,12 +110,12 @@ export const Sidebar: React.FC<Props> = ({
           const groupIcon:Record<string,React.ReactNode>={Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>};
           return <button key={group} type="button" onClick={()=>setOpenGroup(prev=>prev===group?null:group)} aria-haspopup="menu" aria-expanded={selected} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${activeGroup===group?'bg-neutral-100 text-neutral-900':'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'} ${selected?'ring-1 ring-neutral-300':''}`}>
             <span className="nav-table-icon inline-flex h-5 w-5 shrink-0 items-center justify-center">{groupIcon[group]}</span>
-            {!isCollapsed&&<><span className="min-w-0 flex-1 truncate">{group}</span><ChevronRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5"/></>}
-            {isCollapsed&&<span className="pointer-events-none absolute left-16 z-50 ml-2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-[11px] text-white opacity-0 shadow group-hover:opacity-100">{group}</span>}
+            {(!isCollapsed||mobileOpen)&&<><span className="min-w-0 flex-1 truncate">{group}</span><ChevronRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5"/></>}
+            {isCollapsed&&!mobileOpen&&<span className="pointer-events-none absolute left-16 z-50 ml-2 whitespace-nowrap rounded bg-neutral-900 px-2 py-1 text-[11px] text-white opacity-0 shadow group-hover:opacity-100">{group}</span>}
           </button>;
         })}
       </nav>
-      {openGroup&&<div role="menu" aria-label={`${openGroup} submenu`} className={`absolute left-full top-2 z-[100] ml-2 w-[280px] overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.16)] dark:border-neutral-700 dark:bg-neutral-900 ${isCollapsed?'ml-2':''}`}>
+      {openGroup&&<div role="menu" aria-label={`${openGroup} submenu`} className={`${mobileOpen?'fixed left-3 right-3 top-20 z-[100] w-auto':'absolute left-full top-2 z-[100] ml-2 w-[280px]'} overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.16)] dark:border-neutral-700 dark:bg-neutral-900`}>
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
           <div className="flex items-center gap-2 text-xs font-semibold text-neutral-900 dark:text-neutral-100"><span className="nav-table-icon">{{Management:<Building2/>,Sales:<Target/>,Operations:<Truck/>,People:<Users/>,Payroll:<Wallet/>,Administration:<Sliders/>, 'Expenses Reports':<FileSpreadsheet/>}[openGroup]}</span>{openGroup}</div>
           <button type="button" onClick={()=>setOpenGroup(null)} aria-label="Close submenu" className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"><X className="h-4 w-4"/></button>

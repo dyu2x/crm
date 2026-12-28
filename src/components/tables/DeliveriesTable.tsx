@@ -1,7 +1,7 @@
 import { ExportDataButton } from '../common/ExportDataButton';
 import { RecordDetails } from '../common/RecordDetails';
 import React, { useState, useMemo } from 'react';
-import { Search, Truck, CheckCircle2, UserCheck, Edit2, X, RotateCcw } from 'lucide-react';
+import { Search, Truck, CheckCircle2, UserCheck, Edit2, X, RotateCcw, Printer } from 'lucide-react';
 import { useCRM } from '../../context/CRMContext';
 import { Delivery } from '../../types/crm';
 import { TablePagination } from '../common/TablePagination';
@@ -13,6 +13,7 @@ export const DeliveriesTable: React.FC = () => {
   const [viewRecord, setViewRecord] = useState<Record<string, unknown> | null>(null);
   const {
     deliveries,
+    branding,
     editDelivery,
     contactPeople,
     agents,
@@ -80,6 +81,25 @@ export const DeliveriesTable: React.FC = () => {
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
   }, [filteredData, currentPage, pageSize]);
+
+  const printDelivery = (del: Delivery) => {
+    const invoice = invoices.find((inv) => inv.invoice_id === del.invoice_id);
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) { alert('Please allow pop-ups to print delivery entries.'); return; }
+    const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch] || ch));
+    const invoiceRef = invoice?.official_receipt_id || `#${del.invoice_id}`;
+    const logo = branding.company_logo ? `<img src="${esc(branding.company_logo)}" style="max-height:64px;max-width:130px;object-fit:contain"/>` : '';
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Delivery ${esc(del.delivery_id)} - Customer Copy</title><style>
+      @page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;color:#171717;font-size:12px}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #222;padding-bottom:14px;margin-bottom:20px}.company{font-size:21px;font-weight:700}.copy{margin-left:auto;border:1px solid #555;padding:6px 10px;font-size:10px;font-weight:700;letter-spacing:.08em}.muted{color:#666;font-size:11px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.panel{border:1px solid #ccc;padding:12px;border-radius:5px}.panel strong{display:inline-block;min-width:115px}h2{font-size:14px;margin:22px 0 8px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{padding:9px;border:1px solid #ccc;text-align:left;vertical-align:top}th{background:#f3f3f3}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:55px}.line{border-top:1px solid #444;padding-top:7px}.footer{margin-top:28px;color:#666;font-size:10px}@media print{button{display:none}}
+      </style></head><body><header>${logo}<div><div class="company">${esc(branding.company_name || 'Mesina Farms')}</div><div class="muted">Delivery Receipt</div></div><div class="copy">CUSTOMER COPY</div></header>
+      <div class="meta"><div class="panel"><strong>Delivery ID:</strong> #${esc(del.delivery_id)}<br><strong>Invoice / OR:</strong> ${esc(invoiceRef)}<br><strong>Delivery date:</strong> ${esc(del.delivery_date || del.delivered_date || del.date_created || '—')}</div><div class="panel"><strong>Status:</strong> ${esc(del.status)}<br><strong>Driver:</strong> ${esc(del.delivered_by || '—')}<br><strong>Accepted by:</strong> ${esc(del.fulfillment_accepted_by || '—')}</div></div>
+      <h2>Customer / Farm Details</h2><div class="panel"><strong>Farm:</strong> ${esc(del.farm_name)}<br><strong>Address:</strong> ${esc(del.farm_address)}<br><strong>Phone:</strong> ${esc(del.farm_phone || '—')}<br><strong>GPS coordinates:</strong> ${esc(del.farm_gps_coordinates || '—')}<br><strong>Landmarks:</strong> ${esc(del.landmarks || '—')}</div>
+      <h2>Delivery & Payment Details</h2><table><tbody><tr><th>Payment method</th><td>${esc(del.payment_method || '—')}</td><th>Payment status</th><td>${esc(del.payment_status || '—')}</td></tr><tr><th>Payment collected by</th><td>${esc(del.payment_collected_by || '—')}</td><th>Delivery notes</th><td>${esc(del.delivery_notes || '—')}</td></tr></tbody></table>
+      ${invoice ? `<h2>Order Summary</h2><table><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead><tbody><tr><td>${esc(invoice.fish_category)}</td><td>${Number(invoice.quantity || 0).toLocaleString('en-PH')} ${invoice.item_unit === 'per kilo' ? 'kg' : 'pcs'}</td><td>₱${Number(invoice.item_price_per_piece || 0).toFixed(2)}</td><td>₱${Number(invoice.total_price || 0).toLocaleString('en-PH',{minimumFractionDigits:2})}</td></tr></tbody></table>` : ''}
+      <div class="signatures"><div class="line">Customer name & signature</div><div class="line">Delivered by / signature</div></div><div class="footer">Please retain this copy for your records. Printed from Mesina Farms CRM.</div></body></html>`);
+    win.document.close();
+    window.setTimeout(() => { win.focus(); win.print(); }, 300);
+  };
 
   const handleOpenEdit = (del: Delivery) => {
     setEditingDelivery(del);
@@ -290,6 +310,7 @@ export const DeliveriesTable: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button type="button" onClick={() => setViewRecord(del as unknown as Record<string, unknown>)} className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200 transition">View</button>
+                          <button type="button" onClick={() => printDelivery(del)} className="ml-1 inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100" title="Print customer delivery copy"><Printer className="h-3 w-3"/>Print</button>
                           <button
                           onClick={() => handleOpenEdit(del)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:text-white bg-neutral-100 hover:bg-neutral-900 rounded border border-neutral-300 transition cursor-pointer"

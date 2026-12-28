@@ -23,7 +23,7 @@ const flatten = (value: unknown): string => {
 
 export const ExportDataButton: React.FC<Props> = ({ tableKey, tableLabel, rows }) => {
   const { currentUser, rolePermissions } = useCRM();
-  const isAdmin = String(currentUser?.role || '').toLowerCase() === 'admin';
+  const isAdmin = ['admin','super admin'].includes(String(currentUser?.role || '').trim().toLowerCase());
   const roleGrants = rolePermissions[currentUser?.role || ''] || [];
   const canExport = isAdmin || (roleGrants.includes(tableKey) && roleGrants.includes(`export:${tableKey}`));
   const [format, setFormat] = React.useState<ExportFormat>('csv');
